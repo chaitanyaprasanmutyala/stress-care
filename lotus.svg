@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 62">
+<g stroke="#304e37" stroke-width="1.85" stroke-linejoin="round">
+<path fill="#f9e79f" d="M41 54Q18 32 41 3Q63 30 41 54Z"/>
+<g id="half">
+<path fill="#fffef1" d="M41 54Q14 50 15 14Q43 22 41 54Z"/>
+<path fill="#c4d794" d="M41 54Q14 59 3 31Q29 31 41 54Z"/>
+<path fill="#8eaf73" d="M41 54Q26 65 10 51Q24 46 41 54Z"/>
+<path fill="none" stroke-width="1.1" d="M22 25Q25 36 37 48M16 39L30 47"/>
+</g>
+<use href="#half" transform="translate(82 0) scale(-1 1)"/>
+<path fill="#fff6c5" d="M41 54Q26 40 41 22Q56 40 41 54Z"/>
+</g></svg>
