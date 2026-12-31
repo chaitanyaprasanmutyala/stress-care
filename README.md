@@ -2,9 +2,13 @@
 
 A browser-only wellness sketchbook built in React and TypeScript with Vite. Serve the contents of `dist/` at the root of a static HTTP site. Navigation uses URL fragments. No backend, API keys or accounts are needed.
 
-[Open STRESSCARE](https://stresscare.siva-mouli-8838.chatgpt.site/)
+[Open STRESSCARE](https://chaitanyaprasanmutyala.github.io/stress-care/)
 
 ## GitHub Pages
+
+Every push to `main` triggers [Deploy STRESSCARE to GitHub Pages](https://github.com/chaitanyaprasanmutyala/stress-care/actions/workflows/pages.yml). The workflow builds the site, updates the generated `gh-pages` branch, requests a Pages build and checks the live `version.txt` against the source commit. A failed app build leaves the live site unchanged.
+
+Keep Pages configured to deploy from the root of `gh-pages`. Make changes on `main` since the workflow replaces the published files. To retry, select **Run workflow** on `main` in Actions.
 
 Run `npm ci` and `npm run build:pages` to prepare the static `dist/` directory for a project site at `/stress-care/`. Use `npm run build` for the root of a domain. Each origin keeps its own browser data.
 
