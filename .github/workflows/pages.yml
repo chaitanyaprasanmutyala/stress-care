@@ -55,7 +55,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
             echo 'A newer push superseded this build.'
             exit 0
           fi
@@ -73,8 +74,12 @@ jobs:
             git push origin HEAD:gh-pages
           fi
 
-          # A push made with GITHUB_TOKEN does not trigger a Pages build.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          # Some token pushes start Pages automatically. Only request a missing build.
+          sleep 6
+          build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq 'select(.status != "errored") | .commit')
+          if [[ "$build" != "$(git rev-parse HEAD)" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
           url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
           for attempt in {1..40}; do
             sleep 6
