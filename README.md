@@ -1,0 +1,33 @@
+# STRESSCARE
+
+A browser-only wellness sketchbook built in React and TypeScript with Vite. Serve the contents of `dist/` at the root of a static HTTP site. Navigation uses URL fragments. No backend, API keys or accounts are needed.
+
+[Open STRESSCARE](https://stresscare.siva-mouli-8838.chatgpt.site/)
+
+## GitHub Pages
+
+Run `npm ci` and `npm run build:pages` to prepare the static `dist/` directory for a project site at `/stress-care/`. Use `npm run build` for the root of a domain. Each origin keeps its own browser data.
+
+## Local development
+
+Use Node 22.12+ or Node 24 and npm. Run `npm ci`, then `npm run dev`. For a production build, run `npm run build` followed by `npm run preview -- --port 3000 --strictPort`.
+
+Run `npm test` and `npm run test:layout` and `node tests/durations.mjs` against the running preview. Set CHROME to your Chromium executable if it is outside /usr/bin/chromium. Set URL for another local preview URL. The tests use isolated browser contexts, simulated clock advances and temporary sample data. Output goes into test-results.
+
+## Using the sketchbook
+
+Home → Choose Your Break → Mood Check-in → Your Break → Daily Mood Journal → Focus Mode → My Calm Kit. Open Contents (More on mobile) for all pages including Calm Tools, One-Minute Reset, Ambient Sounds and Focus Summary. Use arrow keys or swipe on empty page space to turn pages. The journal is independent of the optional check-in.
+
+Select any number of the twelve activities, or choose Surprise me to skip picking preferences. Use Edit duration below any clock to choose 1–60 whole minutes. Setting a new duration clears the current countdown. Reset restores the chosen duration. Focus reminders offer Soft chime, Warm bell, Birdsong, and Silent. The speaker button previews the sound. Sound alerts require audio permission and a device that allows playback.
+
+Focus Summary counts explicitly completed or fully elapsed sessions. Time spent paused is excluded. Starting a timed break during a running focus session pauses focus and counts one break. Resume it from Focus Mode. Reminders are in-page only and default to off. The weekly view covers today and the six preceding local calendar days.
+
+Preferences, Calm Kit, journal and completed focus records stay in this browser profile, on this origin. They are not encrypted or synced. Clear them in Privacy & data. Browser storage may be unavailable or temporary in private mode. Running timers survive in-app navigation but end on reload. Worry Notes are held in memory only until cleared, reloaded or closed.
+
+## Assets
+
+The illustrations were generated for STRESSCARE. The lotus and decorative marks are SVG. Audio loops are synthesized on demand with Web Audio. Caveat and Nunito Sans are bundled locally under the SIL Open Font License. jsPDF is loaded on demand for the Calm Kit export.
+
+## Standalone preview
+
+After npm ci, run `node scripts/standalone.mjs STRESSCARE.html` to bundle the site and its assets into one file. Open it in a browser that allows local HTML. Local file storage is browser-dependent and separate from the hosted preview.

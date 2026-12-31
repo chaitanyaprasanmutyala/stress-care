@@ -1,0 +1,31 @@
+{
+  "name": "stresscare",
+  "version": "1.0.0",
+  "description": "A private botanical wellness sketchbook",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --base=/stress-care/",
+    "preview": "vite preview",
+    "test:layout": "node tests/layout.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/nunito-sans": "^6.0.2",
+    "@fontsource/caveat": "^6.0.2",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
