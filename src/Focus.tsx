@@ -189,7 +189,7 @@ export function Focus({
           <small>This session ends before a break reminder is needed.</small>
         )}
         <small>
-          Reminders work only while this page is open in your browser.
+          Break reminders work while this screen is active.
         </small>
       </Leaf>
     </>
@@ -266,7 +266,7 @@ export function Summary({
             <button
               className="text danger"
               onClick={() =>
-                confirm("Clear all focus history from this browser?", clear)
+                confirm("Clear all focus history from this device?", clear)
               }
             >
               Clear focus history

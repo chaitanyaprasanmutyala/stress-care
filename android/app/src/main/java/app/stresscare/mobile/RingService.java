@@ -81,6 +81,7 @@ public final class RingService extends Service {
             sound.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
             sound.setLooping(true);
             sound.start();
+            android.util.Log.i("StresscareAlarm", "Playback active: " + sound.isPlaying());
             signal(true);
             handler.postDelayed(end, 24000);
         } catch (RuntimeException unavailable) {

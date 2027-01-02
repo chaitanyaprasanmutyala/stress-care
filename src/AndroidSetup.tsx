@@ -14,11 +14,11 @@ export function AlarmPermissions() {
   const exact = android.exact(), alerts = android.alerts();
   return <>
     <p>Let Android ring your timer even when the screen is locked.</p>
-    <button className="outline" disabled={exact} onClick={() => android.allowAlarms()}>
+    <button className="outline" disabled={exact} onClick={() => android?.allowAlarms()}>
       {exact ? <Check/> : <AlarmClock/>}
       {exact ? "Precise alarms on" : "Allow alarms & reminders"}
     </button>
-    <button className="outline" disabled={alerts} onClick={() => android.allowNotifications()}>
+    <button className="outline" disabled={alerts} onClick={() => android?.allowNotifications()}>
       {alerts ? <Check/> : <BellRing/>}
       {alerts ? "Notifications on" : "Allow notifications"}
     </button>
@@ -78,8 +78,8 @@ export function AndroidBackup() {
     <h3>Personal backup</h3>
     <small>Includes your journal, focus history, activities and Calm Kit. Files are readable by anyone with access. Choose a private folder.</small>
     <div className="row">
-      <button className="outline" onClick={()=>android.saveBackup(JSON.stringify({version:1,records:records()}))}>Save backup</button>
-      <button className="outline" onClick={()=>android.importBackup()}>Restore</button>
+      <button className="outline" onClick={()=>android?.saveBackup(JSON.stringify({version:1,records:records()}))}>Save backup</button>
+      <button className="outline" onClick={()=>android?.importBackup()}>Restore</button>
     </div>
     {message && <small role="alert">{message}</small>}
   </>;

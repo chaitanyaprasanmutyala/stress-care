@@ -1,3 +1,4 @@
+import { android } from "./android";
 import { jsPDF } from "jspdf";
 import type { Item } from "./model";
 export async function download(items: Item[]) {
@@ -80,5 +81,6 @@ export async function download(items: Item[]) {
     }
     y += 18;
   }
-  doc.save("My Personal Calm Kit.pdf");
+  if (android) android.saveKit(doc.output("datauristring").split(",")[1]);
+  else doc.save("My Personal Calm Kit.pdf");
 }

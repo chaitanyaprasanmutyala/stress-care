@@ -1,3 +1,4 @@
+import { android } from "./android";
 import { useState } from "react";
 import { Download, Printer, Play } from "lucide-react";
 import type { Item } from "./model";
@@ -99,7 +100,7 @@ export function Kit({
           <button
             className="outline"
             disabled={!kit.length}
-            onClick={() => window.print()}
+            onClick={() => android ? android.printKit() : window.print()}
           >
             <Printer />
             Print

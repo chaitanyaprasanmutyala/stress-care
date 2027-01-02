@@ -119,7 +119,7 @@ export function Journal({
           </button>
           {!!edit && <button onClick={clear}>Cancel</button>}
         </div>
-        <small role="status">{message || "Only saved in this browser."}</small>
+        <small role="status">{message || "Only saved on this device."}</small>
       </Leaf>
       <Leaf>
         <h2>Your week</h2>
@@ -187,7 +187,7 @@ export function Journal({
             <button
               className="text danger"
               onClick={() =>
-                confirm("Delete all mood history from this browser?", () => {
+                confirm("Delete all mood history from this device?", () => {
                   update([]);
                   clear();
                 })

@@ -14,7 +14,7 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
     static final String HOME = "https://appassets.androidplatform.net/";
@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 return !req.getUrl().toString().startsWith(HOME);
@@ -179,6 +180,19 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> getSystemService(PrintManager.class).print("STRESSCARE",
                 web.createPrintDocumentAdapter("Calm Kit"),null));
         }
+        @JavascriptInterface public void saveBackup(String data) {
+            if (data==null || data.length()>6000000) return;
+            runOnUiThread(() -> {
+                pdf = data.getBytes(StandardCharsets.UTF_8);
+                Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE,"STRESSCARE-backup.json");
+                startActivityForResult(save, 2);
+            });
+        }
+        @JavascriptInterface public void importBackup() {
+            runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"),3));
+        }
         @JavascriptInterface public void saveKit(String encoded) {
             if (encoded==null || encoded.length()>16000000 || !encoded.startsWith("JVBERi0")) return;
             runOnUiThread(() -> {
@@ -191,6 +205,25 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code,result,data);
+        if (code==3 && result==RESULT_OK && data!=null && data.getData()!=null) {
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    if (in==null) throw new IOException();
+                    ByteArrayOutputStream output = new ByteArrayOutputStream();
+                    byte[] buffer=new byte[8192];
+                    for (int n;(n=in.read(buffer))!=-1;) {
+                        if (output.size()+n>8000000) throw new IOException();
+                        output.write(buffer,0,n);
+                    }
+                    String file = org.json.JSONObject.quote(output.toString("UTF-8"));
+                    runOnUiThread(() -> web.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('stresscare-restore',{detail:"+file+"}))",null));
+                } catch (IOException | SecurityException problem) {
+                    runOnUiThread(() -> Toast.makeText(this,"Could not open this backup",Toast.LENGTH_LONG).show());
+                }
+            }).start();
+            return;
+        }
         if (code!=2) return;
         byte[] content = pdf;
         pdf = null;
@@ -200,7 +233,7 @@ public final class MainActivity extends Activity {
                 if (out==null) throw new IOException();
                 out.write(content);
             } catch (IOException | SecurityException problem) {
-                runOnUiThread(() -> Toast.makeText(this,"Could not save PDF",Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this,"Could not save this file",Toast.LENGTH_LONG).show());
             }
         }).start();
     }

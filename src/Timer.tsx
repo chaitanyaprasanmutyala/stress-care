@@ -207,7 +207,7 @@ export function Clock({
         </button>
         <AlertSound alarm={alarm} />
       </div>
-      {android && t.running && !android.exact() && <button className="text" onClick={()=>android.allowAlarms()}>Allow precise alarms to prevent delays</button>}
+      {android && t.running && !android.exact() && <button className="text" onClick={()=>android?.allowAlarms()}>Allow precise alarms to prevent delays</button>}
       {alarm.error && <small role="alert">{alarm.error}</small>}
       {t.running &&
         alarm.background &&
