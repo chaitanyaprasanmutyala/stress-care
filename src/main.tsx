@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
-  BookOpen,
+  Smile,
+  BellRing,
   Heart,
   NotebookPen,
   PersonStanding,
@@ -14,7 +15,6 @@ import {
   Moon,
   ChevronDown,
   House,
-  Ellipsis,
   Check,
   Shuffle,
   Feather,
@@ -27,6 +27,7 @@ import {
   ChartColumn,
   Clock3,
   Flower2,
+  Sparkles,
 } from "lucide-react";
 import "@fontsource/caveat/latin-600.css";
 import "@fontsource/caveat/latin-500.css";
@@ -57,33 +58,48 @@ const route = () => Math.max(0, slugs.indexOf(location.hash.slice(1)));
 const themes = ["Sage", "Light", "Dark"],
   icons = [LeafIcon, Sun, Moon];
 type Panel =
-  "Contents" | "Accessibility" | "Privacy & data" | "Confirm" | "More" | "";
-const quickTools = [
-  [Wind, "Breathing", 7],
-  [Watch, "One-Minute Reset", 8],
-  [Headphones, "Ambient Sounds", 9],
-  [NotebookPen, "Worry Note", 7],
-  [Heart, "My Calm Kit", 6],
-] as const;
+  "Menu" | "Accessibility" | "Privacy & data" | "Confirm" | "Quick tools" | "";
+const pageIcons = [
+  House,
+  Flower2,
+  Smile,
+  Watch,
+  NotebookPen,
+  Clock3,
+  Heart,
+  Wind,
+  Feather,
+  Headphones,
+  ChartColumn,
+];
+const panels: Record<number, [string, string]> = {
+  4: ["Write", "History"],
+  5: ["Timer", "Session settings"],
+  6: ["Saved", "Add & export"],
+  7: ["Breathe", "Worry Note"],
+  10: ["Overview", "History"],
+};
 const nav = [
   [House, "Home", 0],
-  [BookOpen, "Contents", -1],
   [Flower2, "My Breaks", 1],
   [NotebookPen, "Mood Journal", 4],
+  [Clock3, "Focus", 5],
   [ChartColumn, "Focus Summary", 10],
   [Heart, "Calm Kit", 6],
 ] as const;
 const mobileNav = [
-  [House, "Home", 0],
+  [Flower2, "Breaks", 1],
   [NotebookPen, "Journal", 4],
+  [Sparkles, "Quick tools", -1],
   [Clock3, "Focus", 5],
   [Heart, "Calm Kit", 6],
-  [Ellipsis, "More", -1],
 ] as const;
+const timeLeft = (n: number) =>
+  [Math.floor(n / 60), n % 60].map((v) => String(v).padStart(2, "0")).join(":");
 function App() {
   const [page, setPage] = useState(route);
   const [panel, show] = useState<Panel>(""),
-    [quick, setQuick] = useState(false),
+    [secondary, setSecondary] = useState(-1),
     [menu, setMenu] = useState(false);
   const [theme, setTheme] = useStored("theme", "Sage"),
     [large, setLarge] = useStored("large", false),
@@ -100,28 +116,95 @@ function App() {
     [notice, notify] = useState("");
   const [sessions, setSessions] = useStored<Session[]>("focus", []);
   const [storageError, setError] = useState(false);
-  const audio = useAudio();
+  const player = useAudio();
+  const alarm = useChime("timer-tone");
   const chime = useChime();
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => notify(""), 7000);
     return () => clearTimeout(id);
   }, [notice]);
-  const relax = useTimer(300, () => {
-    if (audio.current === "Music") audio.stop();
-    notify("Your break is complete.");
-  });
-  const breathe = useTimer(300, () => notify("Breathing exercise complete."));
-  const reset = useTimer(60, () => notify("Reset complete."));
+  const prepare = () => {
+    if (alarm.tone !== "Silent") alarm.prepare();
+  };
+  function finished(message: string) {
+    notify(message);
+    alarm.ring();
+  }
+  const relax = useTimer(
+    300,
+    () => {
+      if (player.current === "Music") player.stop();
+      finished("Your break is complete.");
+    },
+    prepare,
+  );
+  const ambient = useTimer(
+    300,
+    () => {
+      if (player.current && player.current !== "Music") player.stop();
+      finished("Sound timer complete.");
+    },
+    prepare,
+  );
+  const breathe = useTimer(
+    300,
+    () => finished("Breathing exercise complete."),
+    prepare,
+  );
+  const reset = useTimer(60, () => finished("Reset complete."), prepare);
   const breaks = useRef(0);
-  const focus = useTimer(1500, (seconds, automatic) => {
-    if (automatic && reminder) chime.ring();
-    setSessions((s) => [
-      { seconds, time: Date.now(), task: task.trim(), breaks: breaks.current },
-      ...s,
-    ]);
-    notify("Focus session complete.");
-  });
+  const focus = useTimer(
+    1500,
+    (seconds, automatic) => {
+      setSessions((s) => [
+        {
+          seconds,
+          time: Date.now(),
+          task: task.trim(),
+          breaks: breaks.current,
+        },
+        ...s,
+      ]);
+      notify("Focus session complete.");
+      if (automatic) alarm.ring();
+    },
+    prepare,
+  );
+
+  // Every playback surface, including saved sounds and the mini player,
+  // controls the same countdown as its matching clock.
+  const soundTimer = (name: string) => (name === "Music" ? relax : ambient);
+  const audio = {
+    ...player,
+    stop() {
+      if (player.current) soundTimer(player.current).reset();
+      player.stop();
+    },
+    play(name: string) {
+      const timer = soundTimer(name);
+      if (player.current && soundTimer(player.current) !== timer)
+        soundTimer(player.current).reset();
+      const playing = player.play(name);
+      if (playing && name === "Music") takeBreak();
+      if (playing !== timer.running) timer.toggle();
+      return playing;
+    },
+  };
+  useEffect(() => {
+    if (!player.error) return;
+    if (ambient.running) ambient.reset();
+    if (activity.id === "Music" && relax.running) relax.reset();
+  }, [player.error]);
+  const activeTimers = [
+    { timer: relax, label: activity.category, id: 3 },
+    { timer: focus, label: "Focus", id: 5 },
+    { timer: breathe, label: "Breathing", id: 7 },
+    { timer: reset, label: "Reset", id: 8 },
+    { timer: ambient, label: player.current, id: 9 },
+  ]
+    .filter(({ timer }) => timer.started && !timer.done)
+    .sort((a, b) => Number(b.timer.running) - Number(a.timer.running));
   const lastReminder = useRef({ interval: 0, index: 0 });
   const confirmation = useRef({ message: "", action: () => {} });
   const confirm: Confirm = (message, action) => {
@@ -137,13 +220,11 @@ function App() {
       setPage(route());
       show("");
       setMenu(false);
-      setQuick(false);
     };
     const hide = () => write("");
     const dismiss = (e: Event) => {
-      if (!(e.target as Element).closest(".themes,.quick")) {
+      if (!(e.target as Element).closest(".themes")) {
         setMenu(false);
-        setQuick(false);
       }
     };
     window.addEventListener("storagefailure", failure);
@@ -180,28 +261,30 @@ function App() {
   function go(i: number, worry = false) {
     if (i < 0 || i >= pages.length) return;
     if (page < 7 && i >= 7) previous.current = page;
+    window.scrollTo(0, 0);
     show("");
-    setQuick(false);
     setMenu(false);
     if (i !== page) {
       location.hash = slugs[i];
       setPage(i);
     }
+    setSecondary(worry ? 7 : -1);
     if (worry)
       setTimeout(() => {
         const el = document.querySelector<HTMLTextAreaElement>("#note");
-        el?.scrollIntoView({ block: "center" });
-        el?.focus();
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView({ block: "nearest" });
       }, 75);
   }
   function gotoBreak(item: Item, run = false) {
-    if (run && focus.running) {
-      breaks.current++;
-      focus.toggle();
-    }
-    if (audio.current === "Music" && item.id !== "Music") audio.stop();
+    if (player.current === "Music" && item.id !== "Music") player.stop();
     select(item);
     respond("");
+    if (run && item.id === "Music") {
+      if (player.current && player.current !== "Music") ambient.reset();
+      run = player.play("Music");
+    }
+    if (run) takeBreak();
     relax.reset(relax.total, run);
     go(3);
   }
@@ -226,7 +309,7 @@ function App() {
   function next() {
     if (page === 2) suggest(mood);
     else if (page < 6) go(page + 1);
-    else show("Contents");
+    else show("Menu");
   }
   function back() {
     go(page >= 7 ? previous.current : page - 1);
@@ -235,13 +318,11 @@ function App() {
     function handle(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setMenu(false);
-        setQuick(false);
       }
       if (
         document.querySelector("dialog[open]") ||
         panel ||
         menu ||
-        quick ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
@@ -310,18 +391,17 @@ function App() {
       }
       return;
     }
-    const start = () => {
-      gotoBreak(item, true);
-      if (item.id === "Music" && !(audio.playing && audio.current === "Music"))
-        audio.play("Music");
-    };
+    const start = () => gotoBreak(item, true);
     if (relax.started && !relax.done && activity.id !== item.id)
       confirm("Start this activity in place of your current break?", start);
     else if (relax.started && !relax.done) {
       go(3);
       if (!relax.running) {
-        takeBreak();
-        relax.toggle();
+        if (item.id === "Music") audio.play("Music");
+        else {
+          takeBreak();
+          relax.toggle();
+        }
       }
     } else start();
   }
@@ -334,30 +414,66 @@ function App() {
   function save(item: Item, compact = false) {
     return <Save {...{ item, kit, toggle, compact }} />;
   }
+  function quickButton(mobile: boolean) {
+    const active = activeTimers[0];
+    return (
+      <button
+        key="tools"
+        className={"tool-trigger" + (active ? " timed" : "")}
+        aria-label="Quick tools"
+        aria-haspopup="dialog"
+        onClick={() => show("Quick tools")}
+      >
+        <span className="tool-mark">
+          {active ? <Watch size={19} /> : <Sparkles size={19} />}
+          {active && (
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle
+                cx="20"
+                cy="20"
+                r="18"
+                pathLength="100"
+                strokeDasharray={
+                  (100 * active.timer.left) / active.timer.total + " 100"
+                }
+              />
+            </svg>
+          )}
+        </span>
+        {active
+          ? timeLeft(active.timer.left)
+          : mobile
+            ? "Tools"
+            : "Quick tools"}
+      </button>
+    );
+  }
   function navigation(mobile: boolean) {
     return (
       <nav
         aria-label={mobile ? "Mobile" : "Main"}
         className={mobile ? "bottom" : "desktop"}
       >
-        {(mobile ? mobileNav : nav).map(([Icon, name, id]) => (
-          <button
-            key={name}
-            aria-current={
-              id === page || (id === 1 && page > 1 && page <= 3)
-                ? "page"
-                : undefined
-            }
-            onClick={() =>
-              id === -1
-                ? show(mobile ? "More" : "Contents")
-                : go(id === 1 && relax.started && !relax.done ? 3 : id)
-            }
-          >
-            <Icon />
-            {name}
-          </button>
-        ))}
+        {(mobile ? mobileNav : nav).map(([Icon, name, id]) =>
+          id === -1 ? (
+            quickButton(true)
+          ) : (
+            <button
+              key={name}
+              aria-current={
+                id === page || (id === 1 && page > 1 && page <= 3)
+                  ? "page"
+                  : undefined
+              }
+              onClick={() =>
+                go(id === 1 && relax.started && !relax.done ? 3 : id)
+              }
+            >
+              <Icon />
+              {name}
+            </button>
+          ),
+        )}
       </nav>
     );
   }
@@ -491,58 +607,56 @@ function App() {
               <h1>{activity.name}</h1>
               <p>{activity.description}</p>
               {activity.id === "Music" && (
-                <>
+                <div className="music-controls">
                   <Playback audio={audio} name="Music" />
                   <Volume audio={audio} />
-                </>
+                </div>
               )}
-              {save(activity)}
-              <button
-                className="outline"
-                onClick={() => {
-                  const change = () => {
-                    const options =
-                      pref.length > 1
-                        ? activities.filter((x) => pref.includes(x.id))
-                        : activities;
-                    const index = options.findIndex(
-                      (a) => a.id === activity.id,
-                    );
-                    gotoBreak(options[(index + 1) % options.length]);
-                  };
-                  if (relax.started && !relax.done)
-                    confirm(
-                      "Switch activities and reset your break timer?",
-                      change,
-                    );
-                  else change();
-                }}
-              >
-                <Shuffle /> Show me something else
-              </button>
-              <button className="text" onClick={() => go(1)}>
-                Change preferences
-              </button>
+              <div className="break-options">
+                {save(activity)}
+                <button
+                  className="outline"
+                  onClick={() => {
+                    const change = () => {
+                      const options =
+                        pref.length > 1
+                          ? activities.filter((x) => pref.includes(x.id))
+                          : activities;
+                      const index = options.findIndex(
+                        (a) => a.id === activity.id,
+                      );
+                      gotoBreak(options[(index + 1) % options.length]);
+                    };
+                    if (relax.started && !relax.done)
+                      confirm(
+                        "Switch activities and reset your break timer?",
+                        change,
+                      );
+                    else change();
+                  }}
+                >
+                  <Shuffle /> Show me something else
+                </button>
+                <button className="text" onClick={() => go(1)}>
+                  Change preferences
+                </button>
+              </div>
             </Leaf>
             <Leaf>
               {activity.id !== "Breathing" && <h2>Your break</h2>}
               <Clock
                 timer={relax}
+                alarm={alarm}
                 breath={activity.id === "Breathing"}
                 onReset={() => {
-                  if (audio.current === "Music") audio.stop();
+                  if (player.current === "Music") player.stop();
                 }}
                 onToggle={() => {
-                  if (!relax.running) takeBreak();
-                  if (
-                    activity.id === "Music" &&
-                    ((!relax.running &&
-                      (!audio.playing || audio.current !== "Music")) ||
-                      (relax.running &&
-                        audio.playing &&
-                        audio.current === "Music"))
-                  )
-                    audio.play("Music");
+                  if (activity.id === "Music") audio.play("Music");
+                  else {
+                    if (!relax.running) takeBreak();
+                    relax.toggle();
+                  }
                 }}
               />
               <div className="row">
@@ -569,7 +683,7 @@ function App() {
           </>
         );
       case 4:
-        return <Journal confirm={confirm} />;
+        return <Journal confirm={confirm} onEdit={() => setSecondary(-1)} />;
       case 5:
         return (
           <Focus
@@ -580,12 +694,18 @@ function App() {
               reminder,
               setReminder,
               chime,
+              alarm,
               go,
             }}
           />
         );
       case 6:
-        return <Kit {...{ kit, toggle, start: launch }} />;
+        return (
+          <Kit
+            {...{ kit, toggle, start: launch }}
+            onAdd={() => setSecondary(-1)}
+          />
+        );
       case 7:
       case 8: {
         const minute = page === 8,
@@ -604,9 +724,11 @@ function App() {
               </h1>
               <Clock
                 timer={t}
+                alarm={alarm}
                 breath
                 onToggle={() => {
                   if (!t.running) takeBreak();
+                  t.toggle();
                 }}
               />
               {save(minute ? resetItem : activities[2])}
@@ -661,7 +783,7 @@ function App() {
           <>
             <Leaf>
               <h1>Ambient Sounds</h1>
-              <p>Choose a sound to play in the background.</p>
+              <p>Press play to start the sound timer.</p>
               <div className="soundgrid">
                 {sounds.map((s) => (
                   <div className="card sound" key={s.id}>
@@ -681,17 +803,24 @@ function App() {
                     : 3
                 }
               />
-              <h2>{audio.current || "Listen at your pace"}</h2>
-              <small role="status">
-                {audio.current
-                  ? audio.playing
-                    ? "Playing"
-                    : "Paused"
-                  : "No sound playing"}
-              </small>
+              {audio.current === "Music" ? (
+                <button className="outline" onClick={() => go(3)}>
+                  Music · {timeLeft(relax.left)} <ArrowRight />
+                </button>
+              ) : (
+                <>
+                  <h2>{audio.current || "Sound timer"}</h2>
+                  <Clock
+                    compact
+                    timer={ambient}
+                    alarm={alarm}
+                    onReset={player.stop}
+                  />
+                </>
+              )}
               <Volume audio={audio} />
               {audio.current && (
-                <button className="outline" onClick={audio.stop}>
+                <button className="outline stop-sound" onClick={audio.stop}>
                   Stop sound
                 </button>
               )}
@@ -727,11 +856,38 @@ function App() {
         Skip to content
       </a>
       <header>
-        <button className="brand" onClick={() => go(0)}>
-          <img src="./lotus.svg" alt="" /> <span>STRESSCARE</span>
-        </button>
+        <div className="brand-group">
+          <button
+            className="icon bento"
+            aria-label="Open menu"
+            title="Menu"
+            aria-haspopup="dialog"
+            onClick={() => show("Menu")}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 9 }, (_, i) => (
+                <circle
+                  key={i}
+                  cx={4 + 8 * (i % 3)}
+                  cy={4 + 8 * Math.floor(i / 3)}
+                  r={2.3}
+                />
+              ))}
+            </svg>
+          </button>
+          <button className="brand" onClick={() => go(0)}>
+            <img src="./lotus.svg" alt="" /> <span>STRESSCARE</span>
+          </button>
+        </div>
         {navigation(false)}
         <div className="settings">
+          {quickButton(false)}
           <div className="themes">
             <button
               className="theme"
@@ -739,7 +895,6 @@ function App() {
               aria-expanded={menu}
               onClick={() => {
                 setMenu(!menu);
-                setQuick(false);
               }}
             >
               <ThemeIcon />
@@ -780,10 +935,35 @@ function App() {
         </p>
       )}
       <div className="desk">
+        {panels[page] && (
+          <div
+            className="panel-switch"
+            role="group"
+            aria-label={pages[page] + " view"}
+          >
+            {panels[page].map((name, index) => (
+              <button
+                key={name}
+                aria-pressed={index === Number(secondary === page)}
+                onClick={() => {
+                  setSecondary(index ? page : -1);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         <main
           aria-label={pages[page]}
           tabIndex={-1}
-          className={"book page" + page}
+          className={
+            "book page" +
+            page +
+            (panels[page] ? " split" : "") +
+            (secondary === page ? " second" : "")
+          }
           key={page}
           onTouchStart={(e) => {
             touch.current = (e.target as Element).closest(
@@ -808,34 +988,6 @@ function App() {
           <div className="ribbon" aria-hidden />
         </main>
       </div>
-      <aside
-        className={"quick" + (quick ? " open" : "")}
-        aria-label="Quick tools"
-      >
-        <div className="shortcuts">
-          {quickTools.map(([Icon, name, id]) => (
-            <button
-              key={name}
-              aria-label={name}
-              onClick={() => go(id, name === "Worry Note")}
-            >
-              <Icon />
-              <span>{name}</span>
-            </button>
-          ))}
-        </div>
-        <button
-          className="fab"
-          aria-label="Quick tools"
-          aria-expanded={quick}
-          onClick={() => {
-            setQuick(!quick);
-            setMenu(false);
-          }}
-        >
-          {quick ? <X /> : <Flower2 />}
-        </button>
-      </aside>
       {navigation(true)}
       <footer>
         <button onClick={() => show("Privacy & data")}>
@@ -851,10 +1003,13 @@ function App() {
         (audio.current &&
           page !== 9 &&
           !(page === 3 && activity.id === "Music"))) && (
-        <div className="notice" role="status">
+        <div
+          className={"notice" + (!notice ? " mini-player" : "")}
+          role={notice ? "alert" : "status"}
+        >
           {notice ? (
             <>
-              {notice}
+              <BellRing size={18} /> {notice}
               <button
                 className="icon"
                 aria-label="Dismiss"
@@ -887,20 +1042,86 @@ function App() {
       )}
       {panel && (
         <Dialog title={panel} close={() => show("")}>
-          {(panel === "Contents" || panel === "More") && (
-            <div className="menuList">
-              {pages.map((p, i) => (
-                <button key={p} onClick={() => go(i)}>
-                  <span>{i < 7 ? "0" + (i + 1) : "•"}</span>
-                  {p}
-                  {page === i && <Check />}
-                </button>
-              ))}
+          {panel === "Menu" && (
+            <div className="bento-grid">
+              {pages.map((name, i) => {
+                const Icon = pageIcons[i];
+                return (
+                  <button
+                    key={name}
+                    aria-current={page === i ? "page" : undefined}
+                    onClick={() => go(i)}
+                  >
+                    <Icon size={20} />
+                    {name}
+                  </button>
+                );
+              })}
               <button onClick={() => show("Privacy & data")}>
-                <Info />
+                <Info size={20} />
                 Privacy & data
               </button>
             </div>
+          )}
+          {panel === "Quick tools" && (
+            <>
+              {activeTimers.map(({ timer, label, id }) => (
+                <div className="active-clock" key={id}>
+                  <button onClick={() => go(id)}>
+                    {label} · {timeLeft(timer.left)} <ArrowRight size={16} />
+                  </button>
+                  <button
+                    className="icon"
+                    aria-label={(timer.running ? "Pause " : "Resume ") + label}
+                    onClick={() => {
+                      if (id === 9 || (id === 3 && activity.id === "Music"))
+                        audio.play(id === 3 ? "Music" : audio.current);
+                      else {
+                        if (!timer.running && id !== 5) takeBreak();
+                        if (!timer.running && id === 5 && reminder)
+                          chime.prepare();
+                        timer.toggle();
+                      }
+                    }}
+                  >
+                    {timer.running ? <Pause size={18} /> : <Play size={18} />}
+                  </button>
+                </div>
+              ))}
+              <div className="tool-grid">
+                <button
+                  className="fast-reset"
+                  onClick={() => launch(resetItem)}
+                >
+                  <Art n={2} />
+                  <span>
+                    {reset.running
+                      ? "Return to reset"
+                      : reset.started && !reset.done
+                        ? "Resume reset"
+                        : "Start a " + reset.total / 60 + "-minute reset"}
+                    <small>Follow the breathing circle</small>
+                  </span>
+                  <ArrowRight />
+                </button>
+                <button onClick={() => launch(activities[0])}>
+                  <Art n={0} />
+                  Music
+                </button>
+                <button onClick={() => go(9)}>
+                  <Art n={8} />
+                  Ambient Sounds
+                </button>
+                <button onClick={() => go(7)}>
+                  <Wind />
+                  Breathing
+                </button>
+                <button onClick={() => go(7, true)}>
+                  <Feather />
+                  Worry Note
+                </button>
+              </div>
+            </>
           )}
           {panel === "Accessibility" && (
             <>

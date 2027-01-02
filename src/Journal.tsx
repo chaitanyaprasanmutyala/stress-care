@@ -39,7 +39,13 @@ function DeleteEntry({
     </button>
   );
 }
-export function Journal({ confirm }: { confirm: Confirm }) {
+export function Journal({
+  confirm,
+  onEdit,
+}: {
+  confirm: Confirm;
+  onEdit: () => void;
+}) {
   const [entries, update] = useStored<Entry[]>("journal", []);
   const [mood, choose] = useState(-1),
     [note, write] = useState(""),
@@ -160,7 +166,8 @@ export function Journal({ confirm }: { confirm: Confirm }) {
                         choose(e.mood);
                         write(e.note);
                         say("");
-                        document.querySelector("main")?.scrollIntoView();
+                        onEdit();
+                        window.scrollTo(0, 0);
                       }}
                     >
                       <Pencil />

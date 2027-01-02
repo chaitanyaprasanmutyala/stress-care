@@ -19,6 +19,7 @@ export function Focus({
   reminder,
   setReminder,
   chime,
+  alarm,
   go,
 }: {
   timer: Timer;
@@ -27,6 +28,7 @@ export function Focus({
   reminder: number;
   setReminder: (n: number) => void;
   chime: ReturnType<typeof useChime>;
+  alarm: ReturnType<typeof useChime>;
   go: (i: number) => void;
 }) {
   const [custom, setCustom] = useState(![0, 20, 30, 60].includes(reminder));
@@ -54,8 +56,10 @@ export function Focus({
           <>
             <Clock
               timer={t}
+              alarm={alarm}
               onToggle={() => {
                 if (reminder && !t.running) chime.prepare();
+                t.toggle();
               }}
             />
             <button
@@ -182,7 +186,7 @@ export function Focus({
         </div>
         {chime.error && <small role="alert">{chime.error}</small>}
         {reminder > 0 && reminder * 60 >= t.total && (
-          <small>Your first reminder will be at the end of this session.</small>
+          <small>This session ends before a break reminder is needed.</small>
         )}
         <small>
           Reminders work only while this page is open in your browser.

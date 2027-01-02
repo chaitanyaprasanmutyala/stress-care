@@ -194,8 +194,6 @@ header,
 .settings,
 .row,
 .between,
-.quick,
-.shortcuts,
 .caption {
   display: flex;
   align-items: center;
@@ -282,7 +280,6 @@ header {
   font-size: 0.91em;
 }
 .dropdown,
-.shortcuts,
 .notice {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -301,7 +298,6 @@ header {
   justify-content: flex-start;
 }
 .bottom,
-.fab,
 .print {
   display: none;
 }
@@ -582,45 +578,6 @@ p {
   width: 1.1em;
   transform: rotate(9deg);
   color: var(--accent);
-}
-.quick {
-  position: fixed;
-  z-index: 3;
-  right: max(1.7vw, calc((100vw - 1440px) / 2));
-  top: 50%;
-  transform: translateY(-50%);
-}
-.shortcuts {
-  flex-direction: column;
-  gap: 9px;
-  border-radius: 36px;
-  padding: 12px 7px;
-}
-.shortcuts button {
-  padding: 0;
-  color: var(--ink);
-  position: relative;
-  height: 46px;
-}
-.shortcuts svg {
-  min-width: 24px;
-}
-.shortcuts span {
-  pointer-events: none;
-  position: absolute;
-  right: calc(100% + 14px);
-  background: var(--ink);
-  border-radius: 12px;
-  color: var(--page);
-  padding: 10px 16px;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translateX(5px);
-  transition: 0.18s;
-}
-.shortcuts button:is(:hover, :focus-visible) span {
-  opacity: 1;
-  transform: none;
 }
 footer {
   max-width: 760px;
@@ -1076,20 +1033,6 @@ dialog::backdrop {
 .dialogBody .between {
   flex-wrap: nowrap;
 }
-.menuList {
-  display: grid;
-  gap: 3px;
-}
-.menuList button {
-  justify-content: flex-start;
-  gap: 16px;
-  text-align: left;
-}
-.menuList span {
-  width: 24px;
-  text-align: center;
-  color: var(--dim);
-}
 .switch {
   background: var(--line);
   border-radius: 15px;
@@ -1220,9 +1163,6 @@ dialog::backdrop {
   .settings {
     gap: 6px;
   }
-  .quick {
-    right: 1vw;
-  }
   .book {
     --width: 82vw;
   }
@@ -1231,9 +1171,6 @@ dialog::backdrop {
   }
   .hero p {
     font-size: 15px;
-  }
-  .shortcuts {
-    padding: 10px 4px;
   }
   .card .art {
     width: 52px;
@@ -1275,50 +1212,6 @@ dialog::backdrop {
   }
   .bottom button[aria-current] {
     background: var(--soft);
-  }
-  .quick {
-    right: 12px;
-    top: auto;
-    bottom: calc(84px + env(safe-area-inset-bottom));
-    transform: none;
-    align-items: flex-end;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .fab {
-    display: grid;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    background: var(--accent);
-    color: var(--on);
-    box-shadow: 0 4px 12px var(--shadow);
-  }
-  .fab:not(:disabled):hover {
-    background: var(--accent);
-  }
-  .shortcuts {
-    display: none;
-  }
-  .open .shortcuts {
-    display: flex;
-    gap: 3px;
-    align-items: stretch;
-    padding: 10px;
-    border-radius: 20px;
-    animation: arrive 0.2s;
-  }
-  .shortcuts button {
-    justify-content: flex-start;
-    padding: 0 14px;
-  }
-  .shortcuts span {
-    position: static;
-    color: inherit;
-    background: transparent;
-    opacity: 1;
-    padding: 0;
-    transform: none;
   }
   .desk {
     min-height: calc(100svh - var(--header) - 76px);
@@ -1484,9 +1377,6 @@ dialog::backdrop {
   .breath {
     width: 169px;
   }
-  .menuList {
-    gap: 0;
-  }
   .dialogBody {
     padding: 18px;
     gap: 12px;
@@ -1517,19 +1407,10 @@ dialog::backdrop {
     justify-content: center;
   }
 }
-@media (max-width: 960px) and (max-height: 530px) {
-  .shortcuts {
-    max-height: 55svh;
-    overflow: auto;
-  }
-  .shortcuts button {
-    flex: none;
-  }
-}
+
 @media print {
   header,
   footer,
-  .quick,
   .bottom,
   .book .leaf,
   .book:before,
@@ -1584,23 +1465,11 @@ dialog::backdrop {
 }
 @media (max-width: 960px) {
   .bottom {
-    padding-right: 56px;
+    padding-inline: 4px;
   }
   .bottom button {
     width: 20%;
     font-size: clamp(11px, 3vw, 13px);
-  }
-  .quick {
-    z-index: 6;
-    right: 8px;
-    bottom: calc(13px + env(safe-area-inset-bottom));
-  }
-  .fab {
-    height: 46px;
-    width: 46px;
-  }
-  .open .shortcuts {
-    margin-bottom: 7px;
   }
 }
 [data-theme="Dark"] .flowers {
@@ -1777,5 +1646,555 @@ button {
   }
   .page5 .leaf > .art {
     width: 60px;
+  }
+}
+
+/* Navigation and live timer controls */
+.brand-group,
+.tool-mark,
+.active-clock,
+.tool-trigger {
+  display: flex;
+  align-items: center;
+}
+.brand-group {
+  gap: 8px;
+}
+.bento {
+  border-radius: 14px;
+  color: var(--accent);
+}
+.bento:hover svg {
+  transform: rotate(90deg);
+}
+.bento svg {
+  transition: transform 0.32s ease;
+}
+.tool-trigger {
+  font-size: 0.9em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.settings .tool-trigger {
+  padding: 2px 14px 2px 5px;
+  gap: 4px;
+  color: var(--on);
+  background: var(--accent);
+  box-shadow: 0 4px 10px var(--shadow);
+}
+.settings .tool-trigger:not(:disabled):hover {
+  color: var(--accent);
+  background: var(--paper);
+}
+.tool-mark {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+}
+.tool-mark svg[viewBox="0 0 40 40"]:not([size]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  fill: none;
+  stroke: currentColor;
+  transform: rotate(-90deg);
+  transition: stroke-dasharray 0.35s;
+}
+.panel-switch {
+  display: none;
+}
+.break-options,
+.music-controls {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.bento-grid,
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.bento-grid button,
+.tool-grid button,
+.active-clock {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-height: 60px;
+  padding: 9px 11px;
+  font-size: 0.92em;
+  justify-content: flex-start;
+  text-align: left;
+}
+.bento-grid button[aria-current],
+.tool-grid .fast-reset {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.bento-grid svg,
+.tool-grid svg {
+  color: var(--accent);
+}
+.tool-grid .fast-reset {
+  grid-column: 1 / -1;
+  padding: 12px;
+  font-size: 1em;
+}
+.fast-reset small {
+  margin-top: 4px;
+}
+.fast-reset svg {
+  margin-left: auto;
+}
+.tool-grid .art {
+  width: 42px;
+  margin: 0;
+}
+.fast-reset .art {
+  width: 58px;
+}
+.active-clock {
+  justify-content: space-between;
+  padding: 3px;
+  font-variant-numeric: tabular-nums;
+  min-height: 50px;
+}
+.active-clock .icon {
+  background: var(--accent);
+  color: var(--on);
+}
+.active-clock .icon:hover {
+  color: var(--ink);
+}
+.alarm-button {
+  background: var(--soft);
+  color: var(--accent);
+}
+.compact-clock .digits {
+  font-size: clamp(36px, 4vw, 56px);
+}
+dialog[open],
+.notice {
+  animation: ease-in-up 0.24s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+@keyframes ease-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.99);
+  }
+}
+@media (min-width: 961px) and (max-width: 1500px) {
+  header {
+    width: 97%;
+  }
+  .brand-group,
+  .settings {
+    gap: 5px;
+  }
+  .theme span {
+    display: none;
+  }
+  .desktop button,
+  .large .desktop button {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .brand span {
+    font-size: 16px;
+  }
+  .brand img {
+    width: 46px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1160px) {
+  .desktop button,
+  .large .desktop button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .desktop svg {
+    display: none;
+  }
+  .theme {
+    padding-inline: 8px;
+  }
+  .theme svg:last-child {
+    display: none;
+  }
+  .settings .tool-trigger {
+    padding-right: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .settings .tool-trigger,
+  .mini-player {
+    display: none;
+  }
+  .bottom {
+    padding-top: 2px;
+  }
+  .bottom .tool-trigger {
+    gap: 1px;
+    padding: 2px 0;
+  }
+  .bottom .tool-mark {
+    background: var(--accent);
+    color: var(--on);
+    border-radius: 50%;
+  }
+  .bottom .tool-trigger.timed {
+    color: var(--accent);
+    font-weight: 850;
+  }
+  .notice {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    max-width: calc(100% - 16px);
+  }
+}
+@media (max-width: 760px) {
+  .app {
+    --header: 62px;
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  header {
+    width: min(96%, 540px);
+    gap: 2px;
+  }
+  .brand-group {
+    gap: 1px;
+  }
+  .settings {
+    gap: 4px;
+  }
+  .theme {
+    width: 44px;
+    padding: 0;
+  }
+  .theme svg:last-child {
+    display: none;
+  }
+  .brand span {
+    font-size: clamp(12px, 4vw, 16px);
+  }
+  .brand img {
+    width: 36px;
+  }
+  .desk {
+    min-height: calc(
+      100svh - var(--header) - 66px - env(safe-area-inset-bottom)
+    );
+    padding: 5px 0 12px;
+    gap: 9px;
+    justify-content: flex-start;
+  }
+  .book {
+    --width: min(94vw, 520px);
+    animation: ease-in-up 0.26s ease-out;
+  }
+  .book.page0 {
+    margin-block: auto;
+    --width: min(91vw, 520px);
+  }
+  .book:not(.page0) > .leaf {
+    gap: 10px;
+    padding: 18px 14px;
+  }
+  .book:not(.page0) .leaf > * {
+    animation: none;
+  }
+  .book:not(.page0) p {
+    line-height: 1.42;
+  }
+  .book h1 {
+    font-size: 33px;
+  }
+  .book h2 {
+    font-size: 30px;
+  }
+  .hero h1 {
+    font-size: clamp(38px, 11.4vw, 56px);
+  }
+  .lake {
+    width: min(82%, 32svh);
+  }
+  .hero p {
+    margin: 3% auto;
+  }
+  .panel-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(94vw, 520px);
+    padding: 3px;
+    background: color-mix(in srgb, var(--paper) 65%, transparent);
+    border-radius: 18px;
+  }
+  .panel-switch button {
+    border-radius: 16px;
+    padding: 6px;
+    font-size: 0.94em;
+  }
+  .panel-switch button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on);
+  }
+  .book.split:not(.second) > .leaf:nth-child(2),
+  .book.split.second > .leaf:first-child {
+    display: none;
+  }
+  .book.split > .leaf {
+    animation: ease-in-up 0.22s ease-out;
+  }
+  .book.split .scroll,
+  .book.split .collection {
+    max-height: max(200px, 44svh);
+  }
+  .page4 textarea,
+  .page6 textarea {
+    min-height: 98px;
+  }
+  .page5 fieldset small {
+    display: none;
+  }
+  .page5 .leaf > .art {
+    width: clamp(42px, 9svh, 84px);
+  }
+  .page5 .field {
+    gap: 3px;
+  }
+  .page5 fieldset .row {
+    gap: 5px;
+  }
+  .page5 .chip {
+    padding-inline: 10px;
+  }
+  .page5 .sound-settings {
+    gap: 5px;
+  }
+  .book.page1 > .leaf:first-child {
+    padding: 14px 10px;
+    gap: 8px;
+  }
+  .activities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .activities .choose {
+    gap: 2px;
+    font-size: clamp(12px, 3.4vw, 15px);
+    padding: 10px 1px 7px;
+    min-height: clamp(72px, 11svh, 108px);
+    border-radius: 15px;
+  }
+  .activities .art {
+    width: clamp(38px, 6.5svh, 58px);
+    margin-left: 14%;
+  }
+  .activities .save {
+    height: 36px;
+    min-height: 36px;
+    min-width: 34px;
+    width: 34px;
+  }
+  .activities .save svg {
+    width: 15px;
+  }
+  .page1 .choose[aria-pressed="true"] > svg {
+    width: 14px;
+    height: 14px;
+    top: 4px;
+    left: 4px;
+  }
+  .selection-count {
+    position: sticky;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    background: var(--page);
+    border-radius: 14px;
+    padding-block: 4px;
+    z-index: 1;
+  }
+  .large .activities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .large .activities .choose {
+    font-size: 0.93em;
+  }
+  .page2 .leaf:nth-child(2) > .art,
+  .page8 .leaf:nth-child(2) {
+    display: none;
+  }
+  .page2 .feeling {
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  .page2 .feeling svg.face {
+    width: 46px;
+  }
+  .page2 .leaf:nth-child(2) h2 {
+    display: none;
+  }
+  .book.page3,
+  .book.page9,
+  .book.page2 {
+    gap: 10px;
+    background: var(--page);
+    box-shadow: 0 4px 16px var(--shadow);
+    padding: 17px 13px;
+    align-items: center;
+    text-align: center;
+  }
+  .book:is(.page2, .page3, .page9) > .leaf {
+    display: contents;
+  }
+  .book:is(.page2, .page3, .page9) > .leaf::after {
+    display: none;
+  }
+  .page3 .leaf:first-child > .art {
+    width: clamp(42px, 7svh, 70px);
+  }
+  .page3 .leaf:nth-child(2) > h2 {
+    display: none;
+  }
+  .page3 .break-options {
+    order: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 6px;
+    font-size: 0.9em;
+  }
+  .page3 .break-options .outline {
+    order: -1;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px;
+  }
+  .music-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  .music-controls .row {
+    gap: 3px;
+  }
+  .music-controls small,
+  .music-controls .icon + small {
+    display: none;
+  }
+  .music-controls input[type="range"] {
+    width: min(31vw, 150px);
+  }
+  .clock {
+    margin-block: 0;
+    gap: 6px;
+  }
+  .duration-row {
+    gap: 0 5px;
+  }
+  .digits {
+    font-size: clamp(48px, 14vw, 72px);
+  }
+  .breath {
+    width: clamp(120px, 19svh, 160px);
+  }
+  .breath strong {
+    font-size: 0.88em;
+  }
+  .page9 .leaf:nth-child(2) > .art,
+  .page9 .leaf:nth-child(2) h2,
+  .page9 .stop-sound {
+    display: none;
+  }
+  .page9 .sound {
+    padding: 6px 2px;
+    gap: 3px;
+  }
+  .page9 .sound .art {
+    width: clamp(34px, 6svh, 52px);
+    margin-top: 1px;
+  }
+  .page9 .sound .row small {
+    display: none;
+  }
+  .page9 .sound:has(button[aria-label^="Pause"]) {
+    background: var(--soft);
+    border-color: var(--accent);
+  }
+  .compact-clock .digits {
+    font-size: 36px;
+  }
+  .book input,
+  .book select,
+  .book textarea {
+    font-size: max(16px, 1em);
+  }
+  dialog[aria-label="Menu"] .dialogBody {
+    padding: 14px;
+    gap: 8px;
+  }
+  .bento-grid {
+    gap: 6px;
+  }
+  .bento-grid button,
+  .tool-grid button {
+    font-size: 0.9em;
+    gap: 7px;
+    padding: 7px;
+    min-height: 52px;
+  }
+  .tool-grid .art {
+    width: 32px;
+  }
+  .fast-reset .art {
+    width: 48px;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  .book:is(.page3, .page9, .page2) {
+    padding-block: 12px;
+    gap: 6px;
+  }
+  .book.page3 .leaf:first-child > .art,
+  .page9 .leaf > p,
+  .page5 .leaf > .art {
+    display: none;
+  }
+  .book.page3 h1,
+  .book.page2 h1 {
+    font-size: 30px;
+  }
+  .book .leaf > .art {
+    width: 40px;
+  }
+  .book.page0 .lake {
+    width: min(68%, 28svh);
+  }
+  .book.page0 .sprig {
+    width: 17%;
+  }
+  .book.page0 .hero p {
+    margin: 2% auto;
+  }
+  .book.page0 .caption {
+    font-size: 1.15em;
+  }
+}
+@media (max-width: 360px) {
+  .brand span {
+    padding-inline: 7px;
+  }
+  .brand img {
+    width: 31px;
+  }
+  .bento-grid button {
+    padding-inline: 5px;
+  }
+  .bento-grid svg {
+    width: 16px;
   }
 }

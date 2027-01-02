@@ -190,6 +190,7 @@ export const sameDay = (time: number, d: Date) =>
 export function useTimer(
   seconds: number,
   finish?: (elapsed: number, automatic: boolean) => void,
+  onStart?: () => void,
 ) {
   const [state, set] = useState({
     total: seconds * 1000,
@@ -203,19 +204,27 @@ export function useTimer(
   callback.current = finish;
   useEffect(() => {
     if (!end) return;
+    let finished = false;
     const sync = () => {
+      if (finished) return;
       const t = Date.now();
       tick(t);
       if (t >= end) {
+        finished = true;
         clearInterval(id);
         set({ total, remaining: 0, end: 0 });
         callback.current?.(total / 1000, true);
       }
     };
     const id = setInterval(sync, 200);
-    return () => clearInterval(id);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, [end, total]);
   function reset(newSeconds = total / 1000, start = false) {
+    if (start) onStart?.();
     const t = Date.now();
     tick(t);
     set({
@@ -230,12 +239,14 @@ export function useTimer(
     if (end) {
       if (t >= end) callback.current?.(total / 1000, true);
       set({ total, remaining: Math.max(0, end - t), end: 0 });
-    } else
+    } else {
+      onStart?.();
       set({
         total,
         remaining: remaining || total,
         end: t + (remaining || total),
       });
+    }
   }
   function complete() {
     if (left > 0) {
