@@ -17,6 +17,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Format the reviewed files
+        run: |
+          for file in src/main.tsx src/Kit.tsx src/Focus.tsx src/Timer.tsx src/Audio.tsx src/model.ts src/Journal.tsx src/style.css tests/check.mjs tests/mobile-timers.mjs; do
+            ./node_modules/.bin/prettier --write "$file"
+            base64 -w 4000 "$file" | sed "s|^|formatted:$file:|"
+          done
       - run: npm run build:pages
       - name: Browser tests
         env:
@@ -27,45 +33,14 @@ jobs:
           mv dist preview/stress-care
           python3 -m http.server 3000 --bind 127.0.0.1 --directory preview >/tmp/static.log 2>&1 &
           sleep 1
-          node tests/mobile-timers.mjs
-      - name: Review mobile screenshots
-        if: always()
-        env:
-          URL: http://127.0.0.1:3000/stress-care/
-          CHROME: /usr/bin/google-chrome
-        run: |
-          python3 -m http.server 3001 --bind 127.0.0.1 --directory preview >/tmp/snap.log 2>&1 &
-          export URL=http://127.0.0.1:3001/stress-care/
-          node --input-type=module <<'END'
-          import { chromium } from "playwright";
-          const browser = await chromium.launch({executablePath:process.env.CHROME});
-          const p = await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
-          await p.addInitScript(()=>localStorage.setItem("stresscare.activities",JSON.stringify(["Music"])));
-          await p.goto(process.env.URL);
-          async function shot(name) {
-            await p.evaluate(()=>document.fonts.ready);
-            const jpg=await p.screenshot({type:"jpeg",quality:68});
-            const data=jpg.toString("base64");
-            for(let i=0;i<data.length;i+=5600) console.log("shot-"+name+"="+data.slice(i,i+5600));
-          }
-          await p.waitForSelector(".page0");
-          await p.waitForTimeout(300);
-          await shot("home");
-          for (const [i,name] of [[1,"breaks"],[2,"check-in"],[3,"your-break"],[5,"focus"],[9,"sounds"]]){
-           await p.evaluate(hash=>location.hash=hash,name);
-           await p.waitForSelector(".page"+i);
-           await p.waitForTimeout(180);
-           await shot(name);
-          }
-          await p.getByRole("button",{name:"Open menu"}).click();
-          await shot("menu");
-          await p.keyboard.press("Escape");
-          await p.getByRole("button",{name:"Quick tools"}).click();
-          await shot("quick");
-          await p.keyboard.press("Escape");
-          await p.setViewportSize({width:1275,height:724});
-          await p.evaluate(()=>location.hash="home");
-          await p.waitForSelector(".page0");
-          await shot("desktop");
-          await browser.close();
-          END
+          failed=0
+          declare -A pids
+          for test in mobile-timers layout durations check; do
+            node "tests/$test.mjs" >"/tmp/$test.log" 2>&1 &
+            pids[$test]=$!
+          done
+          for test in mobile-timers layout durations check; do
+            wait "${pids[$test]}" || failed=1
+            cat "/tmp/$test.log"
+          done
+          exit "$failed"

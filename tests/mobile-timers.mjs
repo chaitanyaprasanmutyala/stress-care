@@ -83,7 +83,7 @@ try {
   await audio(9,0);
   await tap("Dismiss");
   await tap("Quick tools");
-  await tap("Start a 1-minute reset");
+  await tap(/^Start a 1-minute reset/);
   await tap("Timer sound: Soft chime");
   await p.getByLabel("Finish sound").selectOption("Silent");
   await tap("Done");

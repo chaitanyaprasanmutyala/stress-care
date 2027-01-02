@@ -1784,7 +1784,8 @@ dialog[open], .notice { animation: ease-in-up .24s cubic-bezier(.2,.75,.25,1); }
   .book.split > .leaf { animation: ease-in-up .22s ease-out; }
   .book.split .scroll, .book.split .collection { max-height: max(200px, 44svh); }
   .page4 textarea, .page6 textarea { min-height: 98px; }
-  .page5 fieldset small, .page5 .leaf > .art { display: none; }
+  .page5 fieldset small { display: none; }
+  .page5 .leaf > .art { width: clamp(42px,9svh,84px); }
   .page5 .field { gap: 3px; }
   .page5 fieldset .row { gap: 5px; }
   .page5 .chip { padding-inline: 10px; }
@@ -1847,7 +1848,7 @@ dialog[open], .notice { animation: ease-in-up .24s cubic-bezier(.2,.75,.25,1); }
 }
 @media (max-width: 760px) and (max-height: 720px) {
   .book:is(.page3,.page9,.page2) { padding-block: 12px; gap: 6px; }
-  .book.page3 .leaf:first-child > .art, .page9 .leaf > p { display: none; }
+  .book.page3 .leaf:first-child > .art, .page9 .leaf > p, .page5 .leaf > .art { display: none; }
   .book.page3 h1, .book.page2 h1 { font-size: 30px; }
   .book .leaf > .art { width: 40px; }
   .book.page0 .lake { width: min(68%,28svh); }

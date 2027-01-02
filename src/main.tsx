@@ -27,6 +27,7 @@ import {
   ChartColumn,
   Clock3,
   Flower2,
+  Sparkles,
 } from "lucide-react";
 import "@fontsource/caveat/latin-600.css";
 import "@fontsource/caveat/latin-500.css";
@@ -77,7 +78,7 @@ const nav = [
 const mobileNav = [
   [Flower2, "Breaks", 1],
   [NotebookPen, "Journal", 4],
-  [LeafIcon, "Quick tools", -1],
+  [Sparkles, "Quick tools", -1],
   [Clock3, "Focus", 5],
   [Heart, "Calm Kit", 6],
 ] as const;
@@ -157,6 +158,11 @@ function App() {
       return playing;
     },
   };
+  useEffect(() => {
+    if (!player.error) return;
+    if (ambient.running) ambient.reset();
+    if (activity.id === "Music" && relax.running) relax.reset();
+  }, [player.error]);
   const activeTimers = [
     {timer: relax, label: activity.category, id: 3},
     {timer: focus, label: "Focus", id: 5},
@@ -232,8 +238,8 @@ function App() {
     if (worry)
       setTimeout(() => {
         const el = document.querySelector<HTMLTextAreaElement>("#note");
-        el?.scrollIntoView({ block: "center" });
-        el?.focus();
+        el?.focus({preventScroll: true});
+        el?.scrollIntoView({ block: "nearest" });
       }, 75);
   }
   function gotoBreak(item: Item, run = false) {
@@ -380,7 +386,7 @@ function App() {
       <button key="tools" className={"tool-trigger" + (active ? " timed" : "")}
         aria-label="Quick tools" aria-haspopup="dialog" onClick={() => show("Quick tools")}>
         <span className="tool-mark">
-          {active ? <Watch size={19} /> : <LeafIcon size={19} />}
+          {active ? <Watch size={19} /> : <Sparkles size={19} />}
           {active && <svg viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="20" r="18" pathLength="100"
               strokeDasharray={100 * active.timer.left / active.timer.total + " 100"} />
@@ -543,12 +549,10 @@ function App() {
               <h1>{activity.name}</h1>
               <p>{activity.description}</p>
               {activity.id === "Music" && (
-                <>
                   <div className="music-controls">
                     <Playback audio={audio} name="Music" />
                     <Volume audio={audio} />
                   </div>
-                </>
               )}
               <div className="break-options">
               {save(activity)}
