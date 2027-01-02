@@ -2216,3 +2216,7 @@ dialog[open],
   .clock:has(.breath) .edit-time { justify-self: end; }
   .clock:has(.breath) .alarm-button { justify-self: start; }
 }
+
+.clock .slide:not(:disabled):hover {
+  transform: none;
+}

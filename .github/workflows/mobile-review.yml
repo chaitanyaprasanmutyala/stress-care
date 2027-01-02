@@ -47,6 +47,7 @@ jobs:
             await p.waitForFunction(()=>localStorage.getItem("stresscare.timer-notifications")==="true");
             await btn("Done").click();
             await p.evaluate(()=>document.fonts.ready);
+            await p.waitForTimeout(400);
             const start=await btn("Start").boundingBox();
             await btn("Start").click();
             await p.waitForTimeout(550);
