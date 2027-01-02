@@ -1,3 +1,5 @@
+import { android } from "./android";
+import { AlarmPermissions } from "./AndroidSetup";
 import { useState } from "react";
 import { Dialog, Toggle } from "./Common";
 import type { useTimerSounds } from "./Audio";
@@ -69,6 +71,7 @@ export function AlertSound({ alarm }: { alarm: Alarm }) {
               <Volume2 />
             </button>
           </div>
+          {android ? <AlarmPermissions /> : <>
           {!silent && (
             <>
               <Toggle
@@ -104,6 +107,7 @@ export function AlertSound({ alarm }: { alarm: Alarm }) {
             Locking your phone can suspend the browser. For a guaranteed alarm,
             use your phone’s Clock app.
           </small>
+          </>}
           {alarm.notificationError && (
             <small role="alert">{alarm.notificationError}</small>
           )}
@@ -203,6 +207,7 @@ export function Clock({
         </button>
         <AlertSound alarm={alarm} />
       </div>
+      {android && t.running && !android.exact() && <button className="text" onClick={()=>android.allowAlarms()}>Allow precise alarms to prevent delays</button>}
       {alarm.error && <small role="alert">{alarm.error}</small>}
       {t.running &&
         alarm.background &&

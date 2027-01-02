@@ -28,5 +28,5 @@ jobs:
           npm ci
           npm run build
           ls "$ANDROID_HOME/platforms/"
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/cmdline-tools"
           gradle -p android --console=plain assembleRelease

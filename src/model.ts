@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { android, pending } from "./android";
 export const pages = [
   "Home",
   "Choose Your Break",
@@ -192,11 +193,12 @@ export function useTimer(
   seconds: number,
   finish?: (elapsed: number, automatic: boolean) => void,
   alarm?: Alarm,
+  id = 0,
 ) {
-  const [state, set] = useState({
-    total: seconds * 1000,
-    remaining: seconds * 1000,
-    end: 0,
+  const [state, set] = useState(() => {
+    const saved = pending(id);
+    const total = (saved?.total ?? seconds) * 1000;
+    return {total, remaining:total, end:saved?.end || 0};
   });
   const { total, remaining, end } = state;
   const [now, tick] = useState(Date.now);
@@ -204,17 +206,23 @@ export function useTimer(
   const track = useRef<ReturnType<Alarm["arm"]>>(undefined);
   const armed = useRef("");
   const settings = alarm?.tone + ":" + alarm?.background;
-  function schedule(deadline: number) {
+  const native = useRef(false);
+  function schedule(deadline: number, duration = total / 1000) {
     track.current?.cancel();
     armed.current = settings;
-    track.current = deadline ? alarm?.arm(deadline) : undefined;
+    native.current = false;
+    if (android) {
+      if (!deadline) android.cancel(id);
+      else native.current = android.arm(id, deadline, duration, alarm?.tone ?? "Soft chime");
+    }
+    track.current = deadline && !native.current ? alarm?.arm(deadline) : undefined;
   }
   useEffect(() => () => track.current?.cancel(), []);
   useEffect(() => {
     if (end > Date.now() && settings !== armed.current) schedule(end);
   }, [settings, end]);
   function expire() {
-    const played = track.current?.finish() ?? false;
+    const played = native.current || (track.current?.finish() ?? false);
     track.current = undefined;
     alarm?.finish(played);
     finish?.(total / 1000, true);
@@ -244,7 +252,7 @@ export function useTimer(
   }, [end, total]);
   function reset(newSeconds = total / 1000, start = false) {
     const t = Date.now();
-    schedule(start ? t + newSeconds * 1000 : 0);
+    schedule(start ? t + newSeconds * 1000 : 0, newSeconds);
     tick(t);
     set({
       remaining: newSeconds * 1000,

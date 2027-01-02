@@ -52,6 +52,8 @@ import { Focus, Summary } from "./Focus";
 import { Kit } from "./Kit";
 import { Art, Leaf, Face, Save, Dialog, Toggle } from "./Common";
 import { useChime, useTimerSounds, useAudio, Playback, Volume } from "./Audio";
+import { android, pending } from "./android";
+import { AndroidSetup, AndroidBackup } from "./AndroidSetup";
 import { flushSync } from "react-dom";
 
 const route = () => Math.max(0, slugs.indexOf(location.hash.slice(1)));
@@ -108,7 +110,8 @@ function App() {
   const [pref, setPref] = useStored<string[]>("activities", []),
     [kit, setKit] = useStored<Item[]>("kit", []);
   const [mood, setMood] = useState(-1),
-    [activity, select] = useState(() => pick(pref, -1)),
+    [activity, select] = useState<Item>(() =>
+      android && pending(0) ? JSON.parse(localStorage.getItem("stresscare.active-break") || "null") ?? pick(pref, -1) : pick(pref, -1)),
     [feedback, respond] = useState("");
   const [worry, write] = useState(""),
     [task, setTask] = useState(""),
@@ -139,13 +142,15 @@ function App() {
       notify("Sound timer complete.");
     },
     alarm,
+    1,
   );
   const breathe = useTimer(
     300,
     () => notify("Breathing exercise complete."),
     alarm,
+    2,
   );
-  const reset = useTimer(60, () => notify("Reset complete."), alarm);
+  const reset = useTimer(60, () => notify("Reset complete."), alarm, 3);
   const breaks = useRef(0);
   const focus = useTimer(
     1500,
@@ -162,7 +167,13 @@ function App() {
       notify("Focus session complete.");
     },
     alarm,
+    4,
   );
+  useEffect(() => {
+    if (!android) return;
+    if (relax.running) localStorage.setItem("stresscare.active-break",JSON.stringify(activity));
+    else localStorage.removeItem("stresscare.active-break");
+  },[relax.running,activity]);
 
   // Every playback surface, including saved sounds and the mini player,
   // controls the same countdown as its matching clock.
@@ -197,7 +208,7 @@ function App() {
     { timer: focus, label: "Focus", id: 5 },
     { timer: breathe, label: "Breathing", id: 7 },
     { timer: reset, label: "Reset", id: 8 },
-    { timer: ambient, label: player.current, id: 9 },
+    { timer: ambient, label: player.current || "Sound timer", id: 9 },
   ]
     .filter(({ timer }) => timer.started && !timer.done)
     .sort((a, b) => Number(b.timer.running) - Number(a.timer.running));
@@ -538,7 +549,7 @@ function App() {
                   </button>
                 ))}
               </div>
-              <small>We’ll remember your choices in this browser.</small>
+              <small>We’ll remember your choices on this device.</small>
               <button className="primary" onClick={next}>
                 {pref.length ? "Continue" : "Surprise me"} <ArrowRight />
               </button>
@@ -851,6 +862,7 @@ function App() {
       >
         Skip to content
       </a>
+      <AndroidSetup />
       <header>
         <div className="brand-group">
           <button
@@ -1071,7 +1083,7 @@ function App() {
                     aria-label={(timer.running ? "Pause " : "Resume ") + label}
                     onClick={() => {
                       if (id === 9 || (id === 3 && activity.id === "Music"))
-                        audio.play(id === 3 ? "Music" : audio.current);
+                        audio.current || id === 3 ? audio.play(id === 3 ? "Music" : audio.current) : timer.toggle();
                       else {
                         if (!timer.running && id !== 5) takeBreak();
                         if (!timer.running && id === 5 && reminder)
@@ -1147,19 +1159,20 @@ function App() {
             <>
               <p>
                 Your journal, focus history, Calm Kit and preferences stay in
-                this browser. Anyone using this browser profile can see them.
+                this device. Anyone using this profile can see them.
                 Worry Notes disappear on refresh or when the tab closes.
               </p>
               <p>
-                No accounts or tracking. Reminders work only while this page is
-                open in your browser.
+                No accounts or tracking. {android ? "Android schedules your timer alarms. Break reminders run while the app is active." : "Reminders work only while this page is open in your browser."}
               </p>
+              {android && <AndroidBackup />}
               <button
                 className="outline danger"
                 onClick={() =>
                   confirm(
                     "Delete all STRESSCARE data, including saved preferences and history, and end active timers?",
                     () => {
+                      android?.clear();
                       Object.keys(localStorage)
                         .filter((k) => k.startsWith("stresscare."))
                         .forEach((k) => localStorage.removeItem(k));
