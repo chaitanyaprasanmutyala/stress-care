@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.stresscare.mobile'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.stresscare.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        testInstrumentationRunner "app.stresscare.mobile.DeviceCheck"
+    }
+    buildTypes {
+        debug { applicationIdSuffix ".debug" }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir '../../dist'
+    sourceSets.main.res.srcDir 'build/generated/sounds'
+}
+
+tasks.register('createBells', Exec) {
+    workingDir rootDir
+    commandLine 'node', 'bells.mjs'
+    inputs.file rootProject.file('bells.mjs')
+    outputs.dir layout.buildDirectory.dir('generated/sounds')
+}
+preBuild.dependsOn createBells
