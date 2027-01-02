@@ -29,4 +29,8 @@ jobs:
           npm run build
           ls "$ANDROID_HOME/platforms/"
           ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/cmdline-tools"
-          gradle -p android --console=plain assembleRelease assembleDebug
+          gradle -p android --console=plain assembleRelease assembleDebug assembleDebugAndroidTest
+      - name: Check the alarm in a sleeping Android 15 emulator
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+          bash android/test-locked.sh
