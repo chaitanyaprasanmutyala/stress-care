@@ -1,0 +1,79 @@
+name: Publish Android preview
+on:
+  push:
+    branches: [main]
+    paths: [android/preview-version.txt]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 8.14.3
+      - name: Build STRESSCARE
+        run: |
+          npm ci
+          npm run build
+          gradle -p android --console=plain assembleRelease
+      - name: Sign and verify the standalone preview
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          export PASS=$(openssl rand -hex 32)
+          key="$RUNNER_TEMP/preview.p12"
+          trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass:env PASS \
+            -alias preview -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=STRESSCARE Android Preview"
+          "$tools/zipalign" -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-pass env:PASS --out STRESSCARE.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs STRESSCARE.apk
+          "$tools/aapt" dump badging STRESSCARE.apk | head -25
+          sha256sum STRESSCARE.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-preview
+          if-no-files-found: error
+          path: |
+            STRESSCARE.apk
+            SHA256SUMS
+          retention-days: 5
+
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: android
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed-preview
+      - name: Publish without overwriting existing downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat android/preview-version.txt)
+          [[ "$version" =~ ^[0-9]+$ ]]
+          sha256sum -c SHA256SUMS
+          gh release create "android-preview-$version" --target "$GITHUB_SHA" \
+            --prerelease --title "STRESSCARE for Android · Preview $version" \
+            --notes-file android/INSTALL.md STRESSCARE.apk SHA256SUMS
+          gh release view "android-preview-$version" --json url,assets

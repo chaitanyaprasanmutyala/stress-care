@@ -4,6 +4,16 @@ A browser-only wellness sketchbook built in React and TypeScript with Vite. Serv
 
 [Open STRESSCARE](https://chaitanyaprasanmutyala.github.io/stress-care/)
 
+## Android app
+
+[Android preview and APK](https://github.com/chaitanyaprasanmutyala/stress-care/releases/tag/android-preview-1) · [Installation and permissions](android/INSTALL.md)
+
+Android 8+ with a current System WebView. The native shell bundles the built React interface, fonts and images, and requests no network permission. Each countdown registers a distinct Android alarm. Exact alarm access lets Android deliver the end time even in Doze. The receiver verifies the current deadline, launches a short foreground audio service, and provides a lock-screen Stop action. Pending deadlines are stored privately and rescheduled after a reboot. Live audio and reminder ticks are separate from native completion alarms.
+
+Run `npm ci` and `npm run build` in the repository root before opening `android/` in Android Studio. With JDK 17, Android platform 36 and Gradle 8.14.3, use `gradle -p android assembleDebug`. The release APK is unsigned until the release job runs. The device check workflow uses an Android 15 emulator and tests timer controls and delivery with the screen asleep and the app process terminated.
+
+The preview workflow publishes a signed APK on changes to `android/preview-version.txt` on main. The one-time preview signing key is discarded. Set up a stable, privately managed Android signing key or Play App Signing before production distribution. Do not commit a keystore. Website deployment continues independently. Installed APKs bundle a snapshot of the UI, so a website change does not silently replace the app.
+
 ## GitHub Pages
 
 Every push to `main` triggers [Deploy STRESSCARE to GitHub Pages](https://github.com/chaitanyaprasanmutyala/stress-care/actions/workflows/pages.yml). The workflow builds the site, updates the generated `gh-pages` branch, requests a Pages build and checks the live `version.txt` against the source commit. A failed app build leaves the live site unchanged.

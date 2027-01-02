@@ -28,6 +28,7 @@ import {
   Clock3,
   Flower2,
   Sparkles,
+  Smartphone,
 } from "lucide-react";
 import "@fontsource/caveat/latin-600.css";
 import "@fontsource/caveat/latin-500.css";
@@ -1051,6 +1052,7 @@ function App() {
       {panel && (
         <Dialog title={panel} close={() => show("")}>
           {panel === "Menu" && (
+            <>
             <div className="bento-grid">
               {pages.map((name, i) => {
                 const Icon = pageIcons[i];
@@ -1070,6 +1072,15 @@ function App() {
                 Privacy & data
               </button>
             </div>
+            {!android && (
+              <a className="android-link"
+                href="https://github.com/chaitanyaprasanmutyala/stress-care/releases/tag/android-preview-1"
+                rel="noopener noreferrer" target="_blank">
+                <Smartphone size={20} />
+                Get the Android app
+              </a>
+            )}
+            </>
           )}
           {panel === "Quick tools" && (
             <>

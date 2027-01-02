@@ -2224,3 +2224,17 @@ dialog[open],
 .clock .slide:not(:disabled):hover {
   transform: none;
 }
+
+.android-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--on);
+  font-weight: 720;
+  text-decoration: none;
+}
+.android-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
