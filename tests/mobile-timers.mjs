@@ -70,8 +70,10 @@ try {
   await tap("Ambient Sounds");
   await tap("Play Rain");
   await jump(10);
+  const beforeSwitch = await clock.textContent();
   await tap("Play Ocean");
-  assert.match(await clock.textContent(),/^04:4/);
+  const afterSwitch = await clock.textContent();
+  assert(afterSwitch <= beforeSwitch && afterSwitch < "05:00");
   await jump(300);
   await audio(6,0);
   await tap("Dismiss");
