@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({executablePath:process.env.CHROME || "/usr/bin/chromium", args:["--no-sandbox"]});
 try {
-  const p = await browser.newPage({ viewport:{width:390,height:844}, reducedMotion:"reduce", permissions:["notifications"] });
+  const p = await browser.newPage({ viewport:{width:390,height:844}, hasTouch:true, isMobile:true, reducedMotion:"reduce", permissions:["notifications"] });
   p.setDefaultTimeout(12000);
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
@@ -24,7 +24,13 @@ try {
     window.advance=0;
     Date.now=()=>now()+window.advance;
   });
-  const click=name=>p.getByRole("button",{name,exact:true}).click();
+  const click=async name=>{
+    const b=p.getByRole("button",{name,exact:true});
+    await b.waitFor();
+    const rect=await b.boundingBox();
+    console.log(name,rect);
+    await b.press("Enter");
+  };
   const waitAudio=async()=>p.waitForFunction(()=>window.tracks.at(-1)?.currentTime > .05);
   await p.goto((process.env.URL||"http://localhost:3000/")+"#reset");
   await click("Timer sound: Soft chime");
@@ -35,6 +41,7 @@ try {
   await click("Start");
   await waitAudio();
   await p.waitForTimeout(500);
+  console.log(await p.locator(".slide").evaluate(el=>[el.getBoundingClientRect().toJSON(),getComputedStyle(el).transform]));
   await click("Pause");
   assert(await p.evaluate(()=>window.tracks.at(-1).paused && !window.tracks.at(-1).hasAttribute("src")));
   await click("Resume");

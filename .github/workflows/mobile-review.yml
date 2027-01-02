@@ -19,8 +19,8 @@ jobs:
       - run: npm ci
       - name: Format the reviewed files
         run: |
-          for file in src/Background.ts src/Timer.tsx src/Audio.tsx src/Focus.tsx src/main.tsx src/model.ts public/alerts.js tests/background.mjs; do
-            ./node_modules/.bin/prettier --write "$file"
+          for file in src/Background.ts src/Timer.tsx src/Audio.tsx src/Focus.tsx src/main.tsx src/model.ts public/alerts.js tests/background.mjs index.html public/manifest.webmanifest; do
+            if [[ "$file" != *.webmanifest ]]; then ./node_modules/.bin/prettier --write "$file"; fi
             base64 -w 4000 "$file" | sed "s|^|formatted:$file:|"
           done
       - run: npm run build:pages
