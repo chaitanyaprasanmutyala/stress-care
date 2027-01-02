@@ -6,10 +6,12 @@ export function Kit({
   kit,
   toggle,
   start,
+  onAdd,
 }: {
   kit: Item[];
   toggle: (item: Item) => void;
   start: (item: Item) => void;
+  onAdd: () => void;
 }) {
   const [name, setName] = useState(""),
     [description, describe] = useState(""),
@@ -63,6 +65,7 @@ export function Kit({
             });
             setName("");
             describe("");
+            onAdd();
           }}
         >
           <label className="field">

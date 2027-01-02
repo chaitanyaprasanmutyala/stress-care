@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "./Common";
-import { Play, Pause, RotateCcw, Pencil } from "lucide-react";
+import type { useChime } from "./Audio";
+import { Bell, BellOff, Volume2, Play, Pause, RotateCcw, Pencil } from "lucide-react";
 import { type Timer } from "./model";
 function Digit({ digit }: { digit: string }) {
   const [pair, update] = useState({ previous: digit, current: digit });
@@ -16,13 +17,52 @@ function Digit({ digit }: { digit: string }) {
   );
 }
 
+type Alarm = ReturnType<typeof useChime>;
+
+export function AlertSound({ alarm }: { alarm: Alarm }) {
+  const [open, setOpen] = useState(false);
+  const silent = alarm.tone === "Silent";
+  return <>
+    <button className="icon alarm-button" aria-label={"Timer sound: " + alarm.tone}
+      title={"Timer sound: " + alarm.tone} onClick={() => setOpen(true)}>
+      {silent ? <BellOff size={18} /> : <Bell size={18} />}
+    </button>
+    {open && (
+      <Dialog title="Timer sound" close={() => setOpen(false)}>
+        <p>Choose the sound that plays when any timer ends.</p>
+        <div className="sound-settings">
+          <label className="field">
+            Finish sound
+            <select value={alarm.tone} onChange={(e) => {
+              alarm.choose(e.target.value);
+              if (e.target.value !== "Silent") alarm.prepare();
+            }}>
+              {["Soft chime", "Warm bell", "Birdsong", "Silent"].map((name) =>
+                <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <button className="icon outline" aria-label="Preview timer sound"
+            disabled={silent} onClick={alarm.ring}><Volume2 /></button>
+        </div>
+        <small>Keep this tab open and your device volume up. A sleeping phone may delay the alert.</small>
+        {alarm.error && <p role="alert">{alarm.error}</p>}
+        <button className="primary" onClick={() => setOpen(false)}>Done</button>
+      </Dialog>
+    )}
+  </>;
+}
+
 export function Clock({
   timer: t,
+  alarm,
+  compact = false,
   breath = false,
   onReset,
   onToggle,
 }: {
   timer: Timer;
+  alarm: Alarm;
+  compact?: boolean;
   breath?: boolean;
   onReset?: () => void;
   onToggle?: () => void;
@@ -47,7 +87,7 @@ export function Clock({
         : "Ready";
   const phase = t.elapsed % 10;
   return (
-    <div className="clock">
+    <div className={compact ? "clock compact-clock" : "clock"}>
       {breath && (
         <div className="breath">
           <div
@@ -96,7 +136,9 @@ export function Clock({
           <Pencil size={15} />
           Edit duration
         </button>
+        <AlertSound alarm={alarm} />
       </div>
+      {alarm.error && <small role="alert">{alarm.error}</small>}
       {editing && (
         <Dialog title="Edit duration" close={() => edit(false)}>
           <form
@@ -155,12 +197,12 @@ export function Clock({
           </form>
         </Dialog>
       )}
-      <div className="row">
+      {!compact && <div className="row">
         <button
           className={"primary slide " + (t.running ? "running" : "")}
           onClick={() => {
-            onToggle?.();
-            t.toggle();
+            if (onToggle) onToggle();
+            else t.toggle();
           }}
         >
           <span>
@@ -183,7 +225,7 @@ export function Clock({
         >
           <RotateCcw />
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

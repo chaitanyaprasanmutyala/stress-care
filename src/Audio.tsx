@@ -96,7 +96,7 @@ export function useAudio() {
       if (name === current && playing) {
         a.ctx.suspend().catch(fail);
         setPlaying(false);
-        return;
+        return false;
       }
       a.ctx.resume().catch(fail);
       if (name !== current) {
@@ -111,8 +111,10 @@ export function useAudio() {
       a.gain.gain.value = muted ? 0 : volume;
       setCurrent(name);
       setPlaying(true);
+      return true;
     } catch {
       fail();
+      return false;
     }
   }
   function adjust(v: number, m: boolean) {
@@ -182,9 +184,9 @@ export function Playback({ audio: a, name }: { audio: Audio; name: string }) {
 }
 
 // A separate context keeps reminders independent of paused ambient loops.
-export function useChime() {
+export function useChime(key = "reminder-tone") {
   const context = useRef<AudioContext | null>(null);
-  const [tone, choose] = useStored("reminder-tone", "Soft chime");
+  const [tone, choose] = useStored(key, "Soft chime");
   const [error, report] = useState("");
   const fail = () =>
     report("Audio is unavailable. On-screen reminders will still appear.");

@@ -1,0 +1,40 @@
+name: STRESSCARE browser checks
+on:
+  push:
+    branches: [verify/mobile-timers]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      - name: Browser tests
+        env:
+          URL: http://127.0.0.1:3000/stress-care/
+          CHROME: /usr/bin/google-chrome
+        run: |
+          mkdir -p preview
+          mv dist preview/stress-care
+          python3 -m http.server 3000 --bind 127.0.0.1 --directory preview >/tmp/static.log 2>&1 &
+          sleep 1
+          failed=0
+          for test in mobile-timers layout durations check; do
+            node "tests/$test.mjs" >"/tmp/$test.log" 2>&1 &
+            eval "pid_${test//-/_}=$!"
+          done
+          for test in mobile-timers layout durations check; do
+            key="pid_${test//-/_}"
+            wait "${!key}" || failed=1
+            cat "/tmp/$test.log"
+          done
+          exit "$failed"

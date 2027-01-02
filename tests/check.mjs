@@ -141,6 +141,7 @@ try {
   await click("Confirm");
   assert.equal((await get("journal")).length, 0);
   console.log("Journal OK");
+  await click("Open menu");
   await click("One-Minute Reset");
   await click("Start");
   await text("Inhale slowly.");
@@ -150,11 +151,15 @@ try {
   await click("Resume");
   await next(58);
   await text("Well done");
+  assert.equal(await p.evaluate(() => window.chimes), 3);
   await click("Reset timer");
+  await click("Quick tools");
   await click("Breathing");
   await click("Start");
   await next(301);
   await text("Well done");
+  assert.equal(await p.evaluate(() => window.chimes), 6);
+  await click("Quick tools");
   await click("Worry Note");
   await p.locator("#note").fill("Unstored note");
   await text("13 / 1500");
@@ -168,6 +173,7 @@ try {
   await p.waitForSelector("#note");
   assert.equal(await p.locator("#note").inputValue(), "");
   console.log("Breathing, reset and temporary note OK");
+  await click("Quick tools");
   await click("Ambient Sounds");
   assert.equal(await p.evaluate(() => window.audible), 0);
   for (const name of ["Rain", "Ocean", "White Noise", "Forest"]) {
@@ -183,7 +189,7 @@ try {
   assert.equal(await p.evaluate(() => window.audible), 0);
   await click(/Add to Calm Kit · Rain/);
   console.log("Audio OK");
-  await click("Contents");
+  await click("Open menu");
   await click(/Focus Mode/);
   await p
     .locator('input[type=text],input[placeholder^="Write"]')
@@ -207,6 +213,7 @@ try {
   await next(62);
   await text("A gentle reminder to take a break.");
   assert.equal(await p.evaluate(() => window.chimes), 4);
+  await click("Open menu");
   await click("One-Minute Reset");
   await click("Start");
   await click("Reset timer");
@@ -272,10 +279,11 @@ try {
   await click("Quick tools");
   await click("Worry Note");
   await text("This note is temporary and is not saved.");
-  await click("More");
+  await click("Open menu");
   await click(/Focus Summary/);
+  await click("History");
   await text("Time in focus");
-  await click("Home");
+  await click("STRESSCARE");
   await p.waitForSelector(".page0");
   const client = await p.context().newCDPSession(p);
   for (const [type, x] of [
