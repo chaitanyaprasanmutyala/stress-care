@@ -1,7 +1,11 @@
 name: Android device checks
 on:
-  push:
-    branches: [verify/android-timers]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - '.github/workflows/android-check.yml'
 permissions:
   contents: read
 jobs:
@@ -30,7 +34,11 @@ jobs:
           ls "$ANDROID_HOME/platforms/"
           ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/cmdline-tools"
           gradle -p android --console=plain assembleRelease assembleDebug assembleDebugAndroidTest
+      - name: Install emulator system image
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-35;google_apis;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -version
       - name: Check the alarm in a sleeping Android 15 emulator
         run: |
           sudo chown "$(id -u)" /dev/kvm
-          bash android/test-locked.sh
+          timeout 350 bash android/test-locked.sh
