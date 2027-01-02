@@ -39,7 +39,13 @@ function DeleteEntry({
     </button>
   );
 }
-export function Journal({ confirm, onEdit }: { confirm: Confirm; onEdit: () => void }) {
+export function Journal({
+  confirm,
+  onEdit,
+}: {
+  confirm: Confirm;
+  onEdit: () => void;
+}) {
   const [entries, update] = useStored<Entry[]>("journal", []);
   const [mood, choose] = useState(-1),
     [note, write] = useState(""),

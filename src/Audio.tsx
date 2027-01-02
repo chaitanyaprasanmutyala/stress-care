@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Pause, Play, Square, Volume2, VolumeX } from "lucide-react";
 import { useStored } from "./model";
+import { armBell, notesFor, notificationsSupported, notifyHidden, registerAlerts } from "./Background";
 
 // Original loops synthesized on demand. One source feeds a single master gain.
 function synth(ctx: AudioContext, name: string) {
@@ -64,6 +65,7 @@ export function useAudio() {
   const audio = useRef<{
     ctx: AudioContext;
     gain: GainNode;
+    cutoff: GainNode;
     src?: AudioBufferSourceNode;
   } | null>(null);
   const [current, setCurrent] = useState(""),
@@ -89,8 +91,9 @@ export function useAudio() {
       if (!audio.current) {
         const ctx = new AudioContext(),
           gain = ctx.createGain();
-        gain.connect(ctx.destination);
-        audio.current = { ctx, gain };
+        const cutoff = ctx.createGain();
+        gain.connect(cutoff).connect(ctx.destination);
+        audio.current = { ctx, gain, cutoff };
       }
       const a = audio.current;
       if (name === current && playing) {
@@ -127,7 +130,17 @@ export function useAudio() {
         0.02,
       );
   }
-  return { volume, muted, adjust, current, playing, stop, play, error };
+  function setDeadline(end: number) {
+    const a = audio.current;
+    if (!a || !end) return;
+    const now = a.ctx.currentTime;
+    const until = now + Math.max(0, end - Date.now()) / 1000;
+    a.cutoff.gain.cancelScheduledValues(now);
+    a.cutoff.gain.setValueAtTime(1, now);
+    a.cutoff.gain.setValueAtTime(1, Math.max(now, until - .15));
+    a.cutoff.gain.linearRampToValueAtTime(0, until);
+  }
+  return { volume, muted, adjust, current, playing, stop, play, error, setDeadline };
 }
 type Audio = ReturnType<typeof useAudio>;
 export function Volume({ audio: a }: { audio: Audio }) {
@@ -205,11 +218,7 @@ export function useChime(key = "reminder-tone") {
     const ctx = prepare();
     if (!ctx) return;
     const bird = tone === "Birdsong";
-    const notes = bird
-      ? [1350, 1620, 1410]
-      : tone === "Warm bell"
-        ? [330, 495]
-        : [523.25, 659.25, 784];
+    const notes = notesFor(tone);
     notes.forEach((hz, i) => {
       const osc = ctx.createOscillator(),
         amp = ctx.createGain();
@@ -227,4 +236,50 @@ export function useChime(key = "reminder-tone") {
     });
   }
   return { tone, choose, prepare, ring, error };
+}
+
+export function useTimerSounds() {
+  const sound = useChime("timer-tone");
+  const [background, setBackground] = useStored("background-bell", true);
+  const [alerts, setAlerts] = useStored("timer-notifications", false);
+  const [warning, warn] = useState("");
+  const [notificationError, setNotificationError] = useState("");
+  const canNotify = notificationsSupported();
+  const enabled = alerts && canNotify && Notification.permission === "granted";
+  const fallback = () => warn("Background playback stopped. Keep this tab visible for the bell.");
+
+  function arm(end: number) {
+    warn("");
+    if (sound.tone === "Silent") return;
+    sound.prepare();
+    if (!background) return;
+    try {
+      return armBell(end, sound.tone, fallback);
+    } catch {
+      fallback();
+    }
+  }
+  async function toggleAlerts() {
+    setNotificationError("");
+    if (enabled) {
+      setAlerts(false);
+      return;
+    }
+    try {
+      if (await Notification.requestPermission() !== "granted") {
+        setNotificationError("Notifications are off. You can allow them in your browser settings.");
+        return;
+      }
+      await registerAlerts();
+      setAlerts(true);
+    } catch {
+      setNotificationError("This browser could not enable timer notifications.");
+    }
+  }
+  function finish(played: boolean) {
+    if (!played) sound.ring();
+    if (enabled) void notifyHidden().catch(() => setNotificationError("A timer notification could not be shown."));
+  }
+  return { ...sound, arm, finish, background, setBackground, canNotify, enabled,
+    toggleAlerts, notificationError, warning };
 }

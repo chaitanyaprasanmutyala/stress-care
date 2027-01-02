@@ -19,7 +19,7 @@ jobs:
       - run: npm ci
       - name: Format the reviewed files
         run: |
-          for file in src/main.tsx src/Kit.tsx src/Focus.tsx src/Timer.tsx src/Audio.tsx src/model.ts src/Journal.tsx src/style.css tests/check.mjs tests/mobile-timers.mjs; do
+          for file in src/Background.ts src/Timer.tsx src/Audio.tsx src/Focus.tsx src/main.tsx src/model.ts public/alerts.js tests/background.mjs; do
             ./node_modules/.bin/prettier --write "$file"
             base64 -w 4000 "$file" | sed "s|^|formatted:$file:|"
           done
@@ -35,11 +35,11 @@ jobs:
           sleep 1
           failed=0
           declare -A pids
-          for test in mobile-timers layout durations check; do
+          for test in background mobile-timers layout durations check; do
             node "tests/$test.mjs" >"/tmp/$test.log" 2>&1 &
             pids[$test]=$!
           done
-          for test in mobile-timers layout durations check; do
+          for test in background mobile-timers layout durations check; do
             wait "${pids[$test]}" || failed=1
             cat "/tmp/$test.log"
           done
