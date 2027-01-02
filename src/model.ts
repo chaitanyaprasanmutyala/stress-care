@@ -187,10 +187,11 @@ export function week() {
 }
 export const sameDay = (time: number, d: Date) =>
   new Date(time).toDateString() === d.toDateString();
+type Alarm = ReturnType<typeof import("./Audio").useTimerSounds>;
 export function useTimer(
   seconds: number,
   finish?: (elapsed: number, automatic: boolean) => void,
-  onStart?: () => void,
+  alarm?: Alarm,
 ) {
   const [state, set] = useState({
     total: seconds * 1000,
@@ -200,8 +201,26 @@ export function useTimer(
   const { total, remaining, end } = state;
   const [now, tick] = useState(Date.now);
   const left = end ? Math.max(0, end - now) : remaining;
-  const callback = useRef(finish);
-  callback.current = finish;
+  const track = useRef<ReturnType<Alarm["arm"]>>(undefined);
+  const armed = useRef("");
+  const settings = alarm?.tone + ":" + alarm?.background;
+  function schedule(deadline: number) {
+    track.current?.cancel();
+    armed.current = settings;
+    track.current = deadline ? alarm?.arm(deadline) : undefined;
+  }
+  useEffect(() => () => track.current?.cancel(), []);
+  useEffect(() => {
+    if (end > Date.now() && settings !== armed.current) schedule(end);
+  }, [settings, end]);
+  function expire() {
+    const played = track.current?.finish() ?? false;
+    track.current = undefined;
+    alarm?.finish(played);
+    finish?.(total / 1000, true);
+  }
+  const callback = useRef(expire);
+  callback.current = expire;
   useEffect(() => {
     if (!end) return;
     let finished = false;
@@ -213,7 +232,7 @@ export function useTimer(
         finished = true;
         clearInterval(id);
         set({ total, remaining: 0, end: 0 });
-        callback.current?.(total / 1000, true);
+        callback.current();
       }
     };
     const id = setInterval(sync, 200);
@@ -224,8 +243,8 @@ export function useTimer(
     };
   }, [end, total]);
   function reset(newSeconds = total / 1000, start = false) {
-    if (start) onStart?.();
     const t = Date.now();
+    schedule(start ? t + newSeconds * 1000 : 0);
     tick(t);
     set({
       remaining: newSeconds * 1000,
@@ -237,10 +256,11 @@ export function useTimer(
     const t = Date.now();
     tick(t);
     if (end) {
-      if (t >= end) callback.current?.(total / 1000, true);
+      if (t >= end) expire();
+      else schedule(0);
       set({ total, remaining: Math.max(0, end - t), end: 0 });
     } else {
-      onStart?.();
+      schedule(t + (remaining || total));
       set({
         total,
         remaining: remaining || total,
@@ -250,7 +270,8 @@ export function useTimer(
   }
   function complete() {
     if (left > 0) {
-      callback.current?.(
+      schedule(0);
+      finish?.(
         Math.round(
           (total - (end ? Math.max(0, end - Date.now()) : remaining)) / 1000,
         ),
@@ -260,6 +281,7 @@ export function useTimer(
     }
   }
   return {
+    deadline: end,
     total: total / 1000,
     left: Math.ceil(left / 1000),
     elapsed: (total - left) / 1000,

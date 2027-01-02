@@ -2198,3 +2198,29 @@ dialog[open],
     width: 16px;
   }
 }
+
+/* Keep the breathing timer controls still as Ready changes to Running. */
+.clock:has(.breath) .duration-row > small {
+  min-width: 22ch;
+}
+@media (max-width: 480px) {
+  .clock:has(.breath) .duration-row {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+  }
+  .clock:has(.breath) .duration-row > small {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .clock:has(.breath) .edit-time {
+    justify-self: end;
+  }
+  .clock:has(.breath) .alarm-button {
+    justify-self: start;
+  }
+}
+
+.clock .slide:not(:disabled):hover {
+  transform: none;
+}

@@ -51,7 +51,7 @@ import { Journal, type Confirm } from "./Journal";
 import { Focus, Summary } from "./Focus";
 import { Kit } from "./Kit";
 import { Art, Leaf, Face, Save, Dialog, Toggle } from "./Common";
-import { useChime, useAudio, Playback, Volume } from "./Audio";
+import { useChime, useTimerSounds, useAudio, Playback, Volume } from "./Audio";
 import { flushSync } from "react-dom";
 
 const route = () => Math.max(0, slugs.indexOf(location.hash.slice(1)));
@@ -117,46 +117,39 @@ function App() {
   const [sessions, setSessions] = useStored<Session[]>("focus", []);
   const [storageError, setError] = useState(false);
   const player = useAudio();
-  const alarm = useChime("timer-tone");
+  const alarm = useTimerSounds();
   const chime = useChime();
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => notify(""), 7000);
     return () => clearTimeout(id);
   }, [notice]);
-  const prepare = () => {
-    if (alarm.tone !== "Silent") alarm.prepare();
-  };
-  function finished(message: string) {
-    notify(message);
-    alarm.ring();
-  }
   const relax = useTimer(
     300,
     () => {
       if (player.current === "Music") player.stop();
-      finished("Your break is complete.");
+      notify("Your break is complete.");
     },
-    prepare,
+    alarm,
   );
   const ambient = useTimer(
     300,
     () => {
       if (player.current && player.current !== "Music") player.stop();
-      finished("Sound timer complete.");
+      notify("Sound timer complete.");
     },
-    prepare,
+    alarm,
   );
   const breathe = useTimer(
     300,
-    () => finished("Breathing exercise complete."),
-    prepare,
+    () => notify("Breathing exercise complete."),
+    alarm,
   );
-  const reset = useTimer(60, () => finished("Reset complete."), prepare);
+  const reset = useTimer(60, () => notify("Reset complete."), alarm);
   const breaks = useRef(0);
   const focus = useTimer(
     1500,
-    (seconds, automatic) => {
+    (seconds) => {
       setSessions((s) => [
         {
           seconds,
@@ -167,14 +160,17 @@ function App() {
         ...s,
       ]);
       notify("Focus session complete.");
-      if (automatic) alarm.ring();
     },
-    prepare,
+    alarm,
   );
 
   // Every playback surface, including saved sounds and the mini player,
   // controls the same countdown as its matching clock.
   const soundTimer = (name: string) => (name === "Music" ? relax : ambient);
+  const audioEnd = soundTimer(player.current).deadline;
+  useEffect(() => {
+    if (player.playing) player.setDeadline(audioEnd);
+  }, [audioEnd, player.playing, player.current]);
   const audio = {
     ...player,
     stop() {

@@ -1,0 +1,17 @@
+{
+  "name": "STRESSCARE",
+  "short_name": "STRESSCARE",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#dae5d5",
+  "background_color": "#dae5d5",
+  "icons": [
+    {
+      "src": "lotus.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

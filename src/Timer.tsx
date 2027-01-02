@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Dialog } from "./Common";
-import type { useChime } from "./Audio";
+import { Dialog, Toggle } from "./Common";
+import type { useTimerSounds } from "./Audio";
 import {
   Bell,
   BellOff,
@@ -25,7 +25,7 @@ function Digit({ digit }: { digit: string }) {
   );
 }
 
-type Alarm = ReturnType<typeof useChime>;
+type Alarm = ReturnType<typeof useTimerSounds>;
 
 export function AlertSound({ alarm }: { alarm: Alarm }) {
   const [open, setOpen] = useState(false);
@@ -69,10 +69,44 @@ export function AlertSound({ alarm }: { alarm: Alarm }) {
               <Volume2 />
             </button>
           </div>
+          {!silent && (
+            <>
+              <Toggle
+                label="Background bell"
+                on={alarm.background}
+                action={() => alarm.setBackground(!alarm.background)}
+              />
+              <small>
+                Plays a timed audio track with a bell at the end. Keep this tab
+                open and media volume up. This may pause other audio.
+              </small>
+            </>
+          )}
+          {alarm.canNotify ? (
+            <>
+              <Toggle
+                label="Timer notifications"
+                on={alarm.enabled}
+                action={alarm.toggleAlerts}
+              />
+              <small>
+                Show a private, silent notification when the tab is in the
+                background.
+              </small>
+            </>
+          ) : (
+            <small>
+              Notifications are unavailable here. On iPhone, try opening the
+              site from your Home Screen.
+            </small>
+          )}
           <small>
-            Keep this tab open and your device volume up. A sleeping phone may
-            delay the alert.
+            Locking your phone can suspend the browser. For a guaranteed alarm,
+            use your phone’s Clock app.
           </small>
+          {alarm.notificationError && (
+            <small role="alert">{alarm.notificationError}</small>
+          )}
           {alarm.error && <p role="alert">{alarm.error}</p>}
           <button className="primary" onClick={() => setOpen(false)}>
             Done
@@ -170,6 +204,10 @@ export function Clock({
         <AlertSound alarm={alarm} />
       </div>
       {alarm.error && <small role="alert">{alarm.error}</small>}
+      {t.running &&
+        alarm.background &&
+        alarm.tone !== "Silent" &&
+        alarm.warning && <small role="status">{alarm.warning}</small>}
       {editing && (
         <Dialog title="Edit duration" close={() => edit(false)}>
           <form

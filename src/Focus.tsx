@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { useChime } from "./Audio";
+import type { useChime, useTimerSounds } from "./Audio";
 import { ChartColumn, ArrowRight, Check, Volume2 } from "lucide-react";
 import {
   type Timer,
@@ -28,7 +28,7 @@ export function Focus({
   reminder: number;
   setReminder: (n: number) => void;
   chime: ReturnType<typeof useChime>;
-  alarm: ReturnType<typeof useChime>;
+  alarm: ReturnType<typeof useTimerSounds>;
   go: (i: number) => void;
 }) {
   const [custom, setCustom] = useState(![0, 20, 30, 60].includes(reminder));
