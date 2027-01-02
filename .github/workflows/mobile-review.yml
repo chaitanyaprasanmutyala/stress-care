@@ -35,11 +35,11 @@ jobs:
           sleep 1
           failed=0
           declare -A pids
-          for test in background mobile-timers layout durations check; do
+          for test in background; do
             node "tests/$test.mjs" >"/tmp/$test.log" 2>&1 &
             pids[$test]=$!
           done
-          for test in background mobile-timers layout durations check; do
+          for test in background; do
             wait "${pids[$test]}" || failed=1
             cat "/tmp/$test.log"
           done

@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({executablePath:process.env.CHROME || "/usr/bin/chromium", args:["--no-sandbox"]});
 try {
-  const p = await browser.newPage({ viewport:{width:390,height:844}, permissions:["notifications"] });
+  const p = await browser.newPage({ viewport:{width:390,height:844}, reducedMotion:"reduce", permissions:["notifications"] });
   p.setDefaultTimeout(12000);
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
@@ -34,6 +34,7 @@ try {
   await click("Done");
   await click("Start");
   await waitAudio();
+  await p.waitForTimeout(500);
   await click("Pause");
   assert(await p.evaluate(()=>window.tracks.at(-1).paused && !window.tracks.at(-1).hasAttribute("src")));
   await click("Resume");
@@ -51,6 +52,7 @@ try {
     window.freeze=true;
   });
   await p.waitForFunction(()=>window.finishedAudio,undefined,{timeout:80000,polling:500});
+  console.log("Media finished while UI ticks were paused.");
   assert.equal(await p.evaluate(()=>window.fallbacks),0);
   await p.evaluate(()=>{window.freeze=false;document.dispatchEvent(new Event("visibilitychange"))});
   await p.getByText("Reset complete.",{exact:true}).waitFor();
